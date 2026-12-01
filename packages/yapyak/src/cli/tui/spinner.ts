@@ -38,7 +38,11 @@ function isInteractive(): boolean {
   return process.stdout.isTTY === true;
 }
 
+const PLAIN_UPDATE_INTERVAL_MS = 15_000;
+
 function makePlainSpinner(initial: string): Spinner {
+  let lastWrittenAt = Date.now();
+  let lastText = initial;
   process.stdout.write(`  ${initial}\n`);
   return {
     fail(text) {
@@ -48,7 +52,15 @@ function makePlainSpinner(initial: string): Spinner {
     succeed(text) {
       process.stdout.write(`  ${symbol.check} ${text}\n`);
     },
-    update() {},
+    update(text) {
+      const now = Date.now();
+      if (text === lastText || now - lastWrittenAt < PLAIN_UPDATE_INTERVAL_MS) {
+        return;
+      }
+      lastWrittenAt = now;
+      lastText = text;
+      process.stdout.write(`  ${text}\n`);
+    },
   };
 }
 
