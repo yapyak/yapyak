@@ -5,6 +5,7 @@ import { resetLocale } from 'yapyak/internal';
 import { middleware } from './middleware';
 
 vi.mock('yapyak/runtime', () => ({
+  ADOPT_DOCUMENT_LOCALE: false,
   DEFAULT_LOCALE: 'en',
   DETECT_USER_LOCALE: false,
   LOCALES: [

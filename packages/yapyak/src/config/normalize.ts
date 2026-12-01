@@ -9,6 +9,7 @@ import type { FilterPattern, YapyakConfig } from './type';
 import { vanillaProcessor } from '../processor/internal';
 
 export type NormalizedYapyakConfig = {
+  adoptDocumentLocale: boolean;
   autoTranslateThreshold: number;
   defaultLocale: string;
   detectUserLocale: boolean;
@@ -84,6 +85,7 @@ export function normalizeYapyakConfig(
     throw new Error('[yapyak] localesDir cannot be an empty string.');
   }
   return {
+    adoptDocumentLocale: config.adoptDocumentLocale ?? false,
     autoTranslateThreshold,
     defaultLocale,
     detectUserLocale: config.detectUserLocale ?? false,

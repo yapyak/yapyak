@@ -14,6 +14,7 @@ export function createVirtualModulePlugin(state: State): Plugin {
         const normalized = getNormalized(state);
         const emitted = getResolver(state).getEmittedLocales();
         return defineRuntime({
+          adoptDocumentLocale: normalized.adoptDocumentLocale,
           defaultLocale: emitted.defaultLocale,
           detectUserLocale: normalized.detectUserLocale,
           locales: emitted.locales,

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getLocale, resetLocale } from './store';
 
 vi.mock('yapyak/runtime', () => ({
+  ADOPT_DOCUMENT_LOCALE: false,
   DEFAULT_LOCALE: 'en',
   DETECT_USER_LOCALE: true,
   LOCALES: [
