@@ -683,11 +683,7 @@ describe('anthropic', () => {
             JSON.stringify({
               content: [
                 {
-                  text: JSON.stringify([
-                    {
-                      sv: 'Hej',
-                    },
-                  ]),
+                  text: JSON.stringify([]),
                   type: 'text',
                 },
               ],

@@ -186,6 +186,22 @@ export function createTranslator(input: CreateTranslatorInput): Translator {
       request.signal = signal;
     }
     const result = await translate(request);
+    if (
+      Array.isArray(result) &&
+      result.length !== items.length &&
+      uniqueRequests.length >= 2
+    ) {
+      signal?.throwIfAborted();
+      const middle = Math.ceil(uniqueRequests.length / 2);
+      const [left, right] = await Promise.all([
+        runChunk(uniqueRequests.slice(0, middle), targetLocales, signal),
+        runChunk(uniqueRequests.slice(middle), targetLocales, signal),
+      ]);
+      return [
+        ...left,
+        ...right,
+      ];
+    }
     return validateBatch(result, {
       items,
       sourceLocale: reference.sourceLocale,
