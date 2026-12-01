@@ -13,13 +13,13 @@ export function createComponentHookPlugin(state: State): Plugin {
     enforce: 'post',
     name: 'yapyak:component-hook',
     transform: {
-      handler(
+      async handler(
         code: string,
         id: string,
-      ): {
+      ): Promise<{
         code: string;
         map: WrapComponentHooksResult['map'];
-      } | null {
+      } | null> {
         if (id.startsWith('\0')) {
           return null;
         }
@@ -37,10 +37,17 @@ export function createComponentHookPlugin(state: State): Plugin {
         if (runtime?.componentHook === undefined) {
           return null;
         }
+        if (!code.includes(runtime.componentHook.invoke)) {
+          return null;
+        }
+        const resolved = await this.resolve(runtime.module, filePath, {
+          skipSelf: true,
+        });
         const result = wrapComponentHooks({
           code,
           fileId,
           hookInvoke: runtime.componentHook.invoke,
+          resolvedRuntimeModule: resolved?.id,
           runtimeModule: runtime.module,
           sourcePath: filePath,
         });

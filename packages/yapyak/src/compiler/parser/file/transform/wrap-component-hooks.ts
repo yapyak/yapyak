@@ -18,6 +18,7 @@ export type WrapComponentHooksRequest = {
   code: string;
   fileId: string;
   hookInvoke: string;
+  resolvedRuntimeModule?: string;
   runtimeModule: string;
   sourcePath?: string;
 };
@@ -32,8 +33,9 @@ const GUARD_LOCAL = '_yapyak';
 export function wrapComponentHooks(
   request: WrapComponentHooksRequest,
 ): WrapComponentHooksResult | undefined {
-  const { code, fileId, hookInvoke, runtimeModule } = request;
-  if (!code.includes(runtimeModule)) {
+  const { code, fileId, hookInvoke, resolvedRuntimeModule, runtimeModule } =
+    request;
+  if (!code.includes(hookInvoke)) {
     return undefined;
   }
   const sourceFile = parseSourceFile(fileId, {
@@ -47,6 +49,7 @@ export function wrapComponentHooks(
   const hookLocal = findHookImportLocal(
     sourceFile.program.body,
     runtimeModule,
+    resolvedRuntimeModule,
     hookInvoke,
   );
   if (hookLocal === undefined) {
@@ -83,13 +86,19 @@ type WrapTarget = {
 function findHookImportLocal(
   statements: Node[],
   runtimeModule: string,
+  resolvedRuntimeModule: string | undefined,
   hookInvoke: string,
 ): string | undefined {
   for (const statement of statements) {
     if (statement.type !== 'ImportDeclaration') {
       continue;
     }
-    const local = readImportLocal(statement, runtimeModule, hookInvoke);
+    const local = readImportLocal(
+      statement,
+      runtimeModule,
+      resolvedRuntimeModule,
+      hookInvoke,
+    );
     if (local !== undefined) {
       return local;
     }
@@ -100,9 +109,16 @@ function findHookImportLocal(
 function readImportLocal(
   declaration: ImportDeclaration,
   runtimeModule: string,
+  resolvedRuntimeModule: string | undefined,
   hookInvoke: string,
 ): string | undefined {
-  if (declaration.source.value !== runtimeModule) {
+  if (
+    !matchesRuntimeModule(
+      declaration.source.value,
+      runtimeModule,
+      resolvedRuntimeModule,
+    )
+  ) {
     return undefined;
   }
   for (const specifier of declaration.specifiers) {
@@ -118,6 +134,31 @@ function readImportLocal(
     }
   }
   return undefined;
+}
+
+function matchesRuntimeModule(
+  specifier: string,
+  runtimeModule: string,
+  resolvedRuntimeModule: string | undefined,
+): boolean {
+  const cleanSpecifier = normalizeModulePath(specifier);
+  if (cleanSpecifier === runtimeModule) {
+    return true;
+  }
+  if (resolvedRuntimeModule === undefined) {
+    return false;
+  }
+  const cleanResolved = normalizeModulePath(resolvedRuntimeModule);
+  return (
+    cleanSpecifier.endsWith(cleanResolved) ||
+    cleanResolved.endsWith(cleanSpecifier)
+  );
+}
+
+function normalizeModulePath(value: string): string {
+  const queryStart = value.indexOf('?');
+  const withoutQuery = queryStart === -1 ? value : value.slice(0, queryStart);
+  return withoutQuery.replace(/\\/g, '/');
 }
 
 function collectWrappedBodies(root: Node, hookLocal: string): WrapTarget[] {

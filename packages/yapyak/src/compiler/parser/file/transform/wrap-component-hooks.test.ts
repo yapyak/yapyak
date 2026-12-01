@@ -62,6 +62,25 @@ describe('wrapComponentHooks', () => {
     );
   });
 
+  it('rewrites a component when Vite rewrites the runtime import to a resolved path', () => {
+    const code = [
+      "import { useYapyak } from '/@fs/workspace/packages/react/dist/internal.js?v=1';",
+      'export function Header() { useYapyak(); return "Hello"; }',
+    ].join('\n');
+
+    const result = wrapComponentHooks({
+      code,
+      fileId: 'src/a.tsx',
+      hookInvoke: HOOK_INVOKE,
+      resolvedRuntimeModule: '/workspace/packages/react/dist/internal.js',
+      runtimeModule: RUNTIME_MODULE,
+    });
+
+    expect(result?.code).toContain(
+      'export function Header() {const _yapyak=useYapyak();try{  return "Hello"; }finally{_yapyak();}}',
+    );
+  });
+
   it('returns undefined when the runtime module is absent', () => {
     const result = wrapComponentHooks({
       code: 'export function Header() { return "Hello"; }',
