@@ -47,6 +47,7 @@ export type TransformFileRequest = {
 
 export type TransformFileResult = {
   code: string;
+  componentHookLocal?: string;
   diagnostics: Diagnostic[];
   map: SourceMap;
 };
@@ -328,6 +329,10 @@ export function transformFile(
 
   return {
     code: magicString.toString(),
+    ...(hosts.length > 0 &&
+      componentHookLocal !== '' && {
+        componentHookLocal,
+      }),
     diagnostics: request.extracted.diagnostics,
     map: magicString.generateMap({
       hires: true,

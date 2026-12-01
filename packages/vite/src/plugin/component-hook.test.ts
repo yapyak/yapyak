@@ -1,70 +1,27 @@
-import { describe, expect, it, vi } from 'vitest';
-import { normalizeYapyakConfig } from 'yapyak/config/internal';
-import { createProcessor } from 'yapyak/processor';
+import { describe, expect, it } from 'vitest';
 
 import { createComponentHookPlugin } from './component-hook';
 import { createState } from './state';
 
-type TransformContext = {
-  resolve: (
-    source: string,
-    importer: string | undefined,
-    options: {
-      skipSelf: boolean;
-    },
-  ) => Promise<{
-    id: string;
-  } | null>;
-};
-
 type TransformHook = {
   handler: (
-    this: TransformContext,
     code: string,
     id: string,
-  ) => Promise<{
+  ) => {
     code: string;
     map: unknown;
-  } | null>;
+  } | null;
   order: 'post';
 };
 
-function buildState(filter: (fileId: string) => boolean = () => true) {
+function buildState(hookLocals: Record<string, string> = {}) {
   const state = createState({
     root: '/project',
   });
-  state.filter = filter;
-  state.normalized = normalizeYapyakConfig({
-    processors: [
-      createProcessor({
-        extensions: [
-          '.tsx',
-        ],
-        id: 'react',
-        runtime: {
-          componentHook: {
-            evidencePattern: /^use[A-Z]/,
-            invoke: 'useYapyak',
-            namePattern: /^[A-Z]|^use[A-Z]/,
-          },
-          module: '@yapyak/react/internal',
-        },
-      }),
-    ],
-  });
+  for (const [fileId, local] of Object.entries(hookLocals)) {
+    state.componentHookLocals.set(fileId, local);
+  }
   return state;
-}
-
-function buildContext(resolvedId: string | null = null): TransformContext {
-  return {
-    resolve: vi.fn(async () =>
-      resolvedId === null
-        ? null
-        : {
-            id: resolvedId,
-          },
-    ),
-  };
 }
 
 describe('createComponentHookPlugin', () => {
@@ -75,83 +32,58 @@ describe('createComponentHookPlugin', () => {
     expect((plugin.transform as TransformHook).order).toBe('post');
   });
 
-  it('rewrites injected component hooks with a `try`/`finally` guard', async () => {
-    const plugin = createComponentHookPlugin(buildState());
-    const code = [
-      "import { useYapyak } from '@yapyak/react/internal';",
-      'export function Header() { useYapyak(); return "Hello"; }',
-    ].join('\n');
+  it('rewrites injected component hooks with a `try`/`finally` guard', () => {
+    const plugin = createComponentHookPlugin(
+      buildState({
+        'src/a.tsx': 'useYapyak',
+      }),
+    );
+    const code = 'export function Header() { useYapyak(); return "Hello"; }';
 
-    const result = await (plugin.transform as TransformHook).handler.call(
-      buildContext(),
+    const result = (plugin.transform as TransformHook).handler(
       code,
       '/project/src/a.tsx',
     );
 
-    expect(result?.code).toContain(
+    expect(result?.code).toBe(
       'export function Header() {const _yapyak=useYapyak();try{  return "Hello"; }finally{_yapyak();}}',
     );
   });
 
-  it('rewrites injected component hooks when Vite rewrites the runtime specifier', async () => {
-    const plugin = createComponentHookPlugin(buildState());
-    const code = [
-      "import { useYapyak } from '/@fs/workspace/packages/react/dist/internal.js';",
+  it('returns null for virtual modules', () => {
+    const plugin = createComponentHookPlugin(
+      buildState({
+        'src/a.tsx': 'useYapyak',
+      }),
+    );
+
+    const result = (plugin.transform as TransformHook).handler(
       'export function Header() { useYapyak(); return "Hello"; }',
-    ].join('\n');
-
-    const result = await (plugin.transform as TransformHook).handler.call(
-      buildContext('/workspace/packages/react/dist/internal.js'),
-      code,
-      '/project/src/a.tsx',
-    );
-
-    expect(result?.code).toContain(
-      'export function Header() {const _yapyak=useYapyak();try{  return "Hello"; }finally{_yapyak();}}',
-    );
-  });
-
-  it('returns null for virtual modules', async () => {
-    const plugin = createComponentHookPlugin(buildState());
-
-    const result = await (plugin.transform as TransformHook).handler.call(
-      buildContext(),
-      "import { useYapyak } from '@yapyak/react/internal';",
       '\0virtual:module',
     );
 
     expect(result).toBeNull();
   });
 
-  it('returns null when the file is excluded by the filter', async () => {
-    const plugin = createComponentHookPlugin(buildState(() => false));
+  it('returns null when no component hook was recorded for the file', () => {
+    const plugin = createComponentHookPlugin(buildState());
 
-    const result = await (plugin.transform as TransformHook).handler.call(
-      buildContext(),
-      "import { useYapyak } from '@yapyak/react/internal';",
+    const result = (plugin.transform as TransformHook).handler(
+      'export function Header() { useYapyak(); return "Hello"; }',
       '/project/src/a.tsx',
     );
 
     expect(result).toBeNull();
   });
 
-  it('returns null when the processor has no component hook', async () => {
-    const plugin = createComponentHookPlugin(buildState());
-
-    const result = await (plugin.transform as TransformHook).handler.call(
-      buildContext(),
-      "import { useYapyak } from '@yapyak/react/internal';",
-      '/project/src/a.ts',
+  it('returns null when no component hook call is present in the output', () => {
+    const plugin = createComponentHookPlugin(
+      buildState({
+        'src/a.tsx': 'useYapyak',
+      }),
     );
 
-    expect(result).toBeNull();
-  });
-
-  it('returns null when no component hook call is present', async () => {
-    const plugin = createComponentHookPlugin(buildState());
-
-    const result = await (plugin.transform as TransformHook).handler.call(
-      buildContext(),
+    const result = (plugin.transform as TransformHook).handler(
       'export function Header() { return "Hello"; }',
       '/project/src/a.tsx',
     );

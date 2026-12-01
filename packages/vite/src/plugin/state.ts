@@ -8,6 +8,7 @@ import { resolve } from 'node:path';
 export type State = {
   autoTranslateController?: AbortController;
   command: 'build' | 'serve';
+  componentHookLocals: Map<string, string>;
   configFile?: string;
   extractionCache: Map<
     string,
@@ -38,6 +39,7 @@ export type CreateStateOptions = {
 export function createState(options: CreateStateOptions = {}): State {
   return {
     command: 'serve',
+    componentHookLocals: new Map(),
     extractionCache: new Map(),
     filter: () => false,
     ...(options.fixedLocale !== undefined && {

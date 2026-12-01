@@ -109,6 +109,11 @@ export function createTransformPlugin(state: State): Plugin {
           sourcePath: filePath,
           translations,
         });
+        if (result.componentHookLocal === undefined) {
+          state.componentHookLocals.delete(fileId);
+        } else {
+          state.componentHookLocals.set(fileId, result.componentHookLocal);
+        }
         if (result.code === code) {
           return null;
         }
