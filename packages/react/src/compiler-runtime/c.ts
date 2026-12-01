@@ -7,7 +7,7 @@ import { useYapyak } from '../use-yapyak';
 const MEMO_CACHE_SENTINEL = Symbol.for('react.memo_cache_sentinel');
 
 export function c(size: number): unknown[] {
-  useYapyak();
+  useYapyak()();
   const locale = getLocale();
   const version = getDevVersion();
   const cache = useMemoCache(size + 2);

@@ -5,7 +5,17 @@ import { getDevVersion, subscribeDev, subscribeLocale } from 'yapyak/internal';
 const noopSubscribe = (): (() => void) => () => undefined;
 const devSubscribe = import.meta.env?.DEV ? subscribeDev : noopSubscribe;
 
-export function useYapyak(): void {
-  useSyncExternalStore(subscribeLocale, getLocale, getLocale);
-  useSyncExternalStore(devSubscribe, getDevVersion, getDevVersion);
+let depth = 0;
+
+function release(): void {
+  depth -= 1;
+}
+
+export function useYapyak(): () => void {
+  if (depth === 0) {
+    useSyncExternalStore(subscribeLocale, getLocale, getLocale);
+    useSyncExternalStore(devSubscribe, getDevVersion, getDevVersion);
+  }
+  depth += 1;
+  return release;
 }

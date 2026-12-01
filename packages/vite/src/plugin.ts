@@ -2,6 +2,7 @@ import type { Plugin } from 'vite';
 
 import {
   createCompilerRuntimePlugin,
+  createComponentHookPlugin,
   createConfigPlugin,
   createDevServerPlugin,
   createScanPlugin,
@@ -70,6 +71,7 @@ export function yapyak(options: YapyakOptions = {}): Plugin[] {
     createVirtualModulePlugin(state),
     createScanPlugin(state),
     createTransformPlugin(state),
+    createComponentHookPlugin(state),
     createCompilerRuntimePlugin(state),
     createDevServerPlugin(state),
   ];

@@ -16,6 +16,7 @@ export type {
   ExtractFileResult,
   ExtractedMessage,
   TransformFileResult,
+  WrapComponentHooksResult,
 } from './parser';
 export type { ParsedMessage, Placeholder } from './placeholder';
 
@@ -54,5 +55,6 @@ export {
   hasParseFailure,
   resolveProcessor,
   transformFile,
+  wrapComponentHooks,
 } from './parser';
 export { parsePlaceholders } from './placeholder';
