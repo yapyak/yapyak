@@ -32,7 +32,7 @@ const DEFAULT_STORAGE_KEY = 'locale';
 /**
  * The default include patterns. `.` expands to every source file under the project root; directories starting with a dot never match.
  */
-export const DEFAULT_INCLUDE: FilterPattern = [
+export const DEFAULT_INCLUDE: string[] = [
   '.',
 ];
 
@@ -48,7 +48,7 @@ export const DEFAULT_INCLUDE: FilterPattern = [
  * });
  * ```
  */
-export const DEFAULT_EXCLUDE: FilterPattern = [
+export const DEFAULT_EXCLUDE: string[] = [
   '**/*.{test,spec}.*',
   '**/__tests__/**',
   '**/*.{stories,gen}.{ts,tsx,js,jsx,mjs,cjs}',

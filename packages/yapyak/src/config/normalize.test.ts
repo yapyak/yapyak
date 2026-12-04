@@ -4,9 +4,33 @@ import { describe, expect, it } from 'vitest';
 
 import { createProcessor } from '../processor';
 import { createFilter } from './filter';
-import { normalizeYapyakConfig } from './normalize';
+import {
+  DEFAULT_EXCLUDE,
+  DEFAULT_INCLUDE,
+  normalizeYapyakConfig,
+} from './normalize';
 
 describe('normalizeYapyakConfig', () => {
+  it('merges spread `DEFAULT_EXCLUDE` and `DEFAULT_INCLUDE` entries', () => {
+    const result = normalizeYapyakConfig({
+      exclude: [
+        ...DEFAULT_EXCLUDE,
+        'legacy',
+      ],
+      include: [
+        ...DEFAULT_INCLUDE,
+        'extra',
+      ],
+    });
+
+    expect(result.exclude).toContain(
+      'legacy/**/*.{cjs,cts,js,jsx,mjs,mts,ts,tsx}',
+    );
+    expect(result.include).toContain(
+      'extra/**/*.{cjs,cts,js,jsx,mjs,mts,ts,tsx}',
+    );
+  });
+
   it('holds only vanilla extensions in the include glob when no processors are registered', () => {
     const result = normalizeYapyakConfig({});
 
