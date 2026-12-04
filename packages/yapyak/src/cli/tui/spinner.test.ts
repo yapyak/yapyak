@@ -87,6 +87,23 @@ describe('spinner', () => {
     expect(final).toContain('Settings');
   });
 
+  it('writes throttled progress lines in plain mode after the interval elapses', () => {
+    setIsTTY(undefined);
+    const instance = spinner('Loading...');
+    vi.advanceTimersByTime(5000);
+    instance.update('Save');
+    vi.advanceTimersByTime(10_000);
+    instance.update('Switch account');
+    vi.advanceTimersByTime(15_000);
+    instance.update('Switch account');
+    instance.succeed('Settings');
+
+    const final = writes.join('');
+    expect(final).not.toContain('Save');
+    expect(final.match(/Switch account/g)).toHaveLength(1);
+    expect(final).toContain('Settings');
+  });
+
   it('writes plain output without escape sequences when `CI` is set', () => {
     process.env.CI = 'true';
     const instance = spinner('Loading...');
