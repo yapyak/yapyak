@@ -205,7 +205,7 @@ Format values outside a message with `format` from `yapyak`. Every call reads th
 
 A locale is the BCP 47 tag of a file in `localesDir`: `sv` for `locales/sv.json`, `en-GB` for `locales/en-GB.json`. Write tags as `lowercase-Titlecase-UPPERCASE` (`zh-Hant-TW`). The `Locale` type is the union of the files on disk and refreshes on `yapyak add`.
 
-The active locale resolves in this order, first value wins: a persisted choice, a detected locale when `detectUserLocale` is on, then `defaultLocale`.
+The active locale resolves in this order, first value wins: a persisted choice, the server-rendered `<html lang>` in the browser when `adoptDocumentLocale` is on, a detected locale when `detectUserLocale` is on, then `defaultLocale`.
 
 | Export from `yapyak` | Use |
 | --- | --- |
@@ -246,6 +246,7 @@ Every field is optional. Export the result of `defineConfig` from `yapyak/config
 | `preserveTranslationsOnSourceEdit` | `true` without a translator, `false` with one | Keep the translation when a source string is edited in place |
 | `persistence` | `'none'` | Where the active locale is stored between page loads |
 | `detectUserLocale` | `false` | Match `Accept-Language` on the server and `navigator.languages` in the browser on a first visit |
+| `adoptDocumentLocale` | `false` | Start the browser in the locale of the server-rendered `<html lang>`, ahead of `navigator.languages`. Set it in SSR apps that use `detectUserLocale`, never in an SPA |
 | `syncHtmlAttributes` | `false` | Keep `<html lang>` and `<html dir>` in step with the active locale on every change |
 
 | Processor | Option | Use |

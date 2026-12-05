@@ -82,6 +82,7 @@ export default defineConfig({
 | [`preserveTranslationsOnSourceEdit`](#preservetranslationsonsourceedit) | depends on translator | Keep a translation when a source string is edited |
 | [`persistence`](#persistence) | `'none'` | Where the active locale is stored |
 | [`detectUserLocale`](#detectuserlocale) | `false` | Detect the first-visit locale |
+| [`adoptDocumentLocale`](#adoptdocumentlocale) | `false` | Start the browser in the locale the server rendered |
 | [`syncHtmlAttributes`](#synchtmlattributes) | `false` | Keep `<html lang>` and `<html dir>` in sync |
 
 ## Locales
@@ -307,6 +308,20 @@ Whether to detect the locale from the environment on a first visit, when no [per
 ```ts
 detectUserLocale: true,
 ```
+
+**Type**: `boolean` · **Default**: `false`
+
+### `adoptDocumentLocale`
+
+Whether the browser starts in the locale of the server-rendered `<html lang>`. With [`detectUserLocale`](#detectuserlocale) on and no persisted value, the server matches `Accept-Language` and the browser matches `navigator.languages`. The two lists can differ, and the page then hydrates in another locale than the one the server rendered. With this on, the browser reads `<html lang>` before `navigator.languages`.
+
+```ts
+adoptDocumentLocale: true,
+```
+
+A persisted choice still wins, and a `lang` that is not one of your locales is skipped.
+
+Turn it on for SSR apps whose layout renders `<html lang>` from the active locale. Leave it off for SPAs: a hardcoded `<html lang="en">` in `index.html` starts every first visit in English.
 
 **Type**: `boolean` · **Default**: `false`
 

@@ -24,7 +24,7 @@ Two sides:
 - **Write:** `setLocale()` writes the cookie. Client-side, that's `document.cookie`. Server-side (inside an SSR adapter), yapyak buffers a `Set-Cookie` header and flushes it onto the response.
 - **Read:** the SSR adapter reads the cookie off the request on every render.
 
-The same locale renders on both sides, so there's no hydration mismatch.
+The same locale renders on both sides, so there's no hydration mismatch. A first visit has no cookie yet; with `detectUserLocale` on, set [`adoptDocumentLocale`](/guide/getting-started/configuration#adoptdocumentlocale) so the browser starts in the locale the server rendered.
 
 ```ts
 persistence: 'cookie',
