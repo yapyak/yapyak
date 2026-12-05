@@ -59,15 +59,12 @@ export type ClaudeCodeOptions = {
 const VENDOR = 'claude-code';
 const DEFAULT_CONCURRENCY = 2;
 const DEFAULT_TIMEOUT = 120_000;
-const STDERR_PREVIEW_LENGTH = 200;
-const AUTH_RX = /log ?in|authenticat|api key/i;
-const RATE_LIMIT_RX = /usage limit|rate limit|overloaded/i;
 
 /**
  * Creates a Claude Code translator.
  *
  * @remarks
- * Runs the `claude` CLI in print mode, so translation uses the developer's Claude subscription and needs no API key. Requires the `claude` command on `PATH`, signed in.
+ * Runs the `claude` CLI in print mode, so translation uses the account the CLI is signed in to. Requires the `claude` command on `PATH`, signed in.
  *
  * @param options - The options.
  *
@@ -208,6 +205,10 @@ function toSpawnError(cause: NodeJS.ErrnoException): Error {
   );
 }
 
+const STDERR_PREVIEW_LENGTH = 200;
+const AUTH_RX = /log ?in|authenticat|api key/i;
+const RATE_LIMIT_RX = /usage limit|rate limit|overloaded/i;
+
 function toExitError(
   code: number | null,
   stderr: string,
@@ -263,12 +264,22 @@ function tryParseBody(stdout: string): ClaudeCodeResponseBody | undefined {
   }
 }
 
+const CREDIT_RX = /credit balance/i;
+
 function toReportedError(body: ClaudeCodeResponseBody): TranslatorError {
   const message = body.result ?? '';
   const preview = message.trim().slice(0, STDERR_PREVIEW_LENGTH);
   if (body.api_error_status === 401 || AUTH_RX.test(message)) {
     return new TranslatorAuthError(
       `yapyak claude-code: \`claude\` failed to authenticate. Run \`claude\` and sign in, or configure an API translator instead. ${preview}`,
+      {
+        vendor: VENDOR,
+      },
+    );
+  }
+  if (CREDIT_RX.test(message)) {
+    return new TranslatorAuthError(
+      `yapyak claude-code: \`claude\` bills an API account without enough credit. Unset \`ANTHROPIC_API_KEY\` to run on the Claude subscription, or add credit to the account. ${preview}`,
       {
         vendor: VENDOR,
       },
@@ -283,7 +294,7 @@ function toReportedError(body: ClaudeCodeResponseBody): TranslatorError {
     );
   }
   return new TranslatorError(
-    `yapyak claude-code: \`claude\` reported an error${body.subtype === undefined ? '' : ` (${body.subtype})`}. ${preview}`,
+    `yapyak claude-code: \`claude\` reported an error${body.subtype === undefined || body.subtype === 'success' ? '' : ` (${body.subtype})`}. ${preview}`,
     {
       vendor: VENDOR,
     },

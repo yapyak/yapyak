@@ -1,6 +1,7 @@
 import type { ChildProcess } from 'node:child_process';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { TranslatorAuthError } from 'yapyak/translator';
 
 import { claudeCode } from './claude-code';
 import { spawn } from 'node:child_process';
@@ -92,6 +93,7 @@ describe('claudeCode', () => {
         ]),
       ),
     });
+
     expect(await runHello()).toBe('Hej');
   });
 
@@ -107,6 +109,7 @@ describe('claudeCode', () => {
     });
     await runHello();
     const prompt = child.stdin.end.mock.calls[0]?.[0] as string;
+
     expect(prompt).toContain('professional translator');
     expect(prompt).toContain('"source":"Hello"');
   });
@@ -122,6 +125,7 @@ describe('claudeCode', () => {
       ),
     });
     await runHello();
+
     expect(vi.mocked(spawn).mock.calls[0]?.[1]).toEqual([
       '-p',
       '--output-format',
@@ -149,6 +153,7 @@ describe('claudeCode', () => {
       sourceLocale: 'en',
       targetLocale: 'sv',
     });
+
     expect(vi.mocked(spawn).mock.calls[0]?.[1]).toContain('claude-opus-5');
   });
 
@@ -163,6 +168,7 @@ describe('claudeCode', () => {
       ),
     });
     await runHello();
+
     expect(vi.mocked(spawn).mock.calls[0]?.[2]?.cwd).toBe(tmpdir());
   });
 
@@ -171,6 +177,7 @@ describe('claudeCode', () => {
       exitCode: 1,
       stderr: 'Invalid API key. Please run /login.',
     });
+
     await expect(runHello()).rejects.toThrow(/not signed in/);
   });
 
@@ -179,6 +186,7 @@ describe('claudeCode', () => {
       exitCode: 1,
       stderr: 'Claude usage limit reached.',
     });
+
     await expect(runHello()).rejects.toThrow(/usage limit/);
   });
 
@@ -188,6 +196,7 @@ describe('claudeCode', () => {
       hang: true,
     });
     const pending = runHello();
+
     const failed = expect(pending).rejects.toThrow(/did not respond/);
     await vi.advanceTimersByTimeAsync(120_000);
     await failed;
@@ -197,6 +206,7 @@ describe('claudeCode', () => {
     stubSpawn({
       errorCode: 'ENOENT',
     });
+
     await expect(runHello()).rejects.toThrow(/not found on PATH/);
   });
 
@@ -204,6 +214,7 @@ describe('claudeCode', () => {
     stubSpawn({
       stdout: 'not json',
     });
+
     await expect(runHello()).rejects.toThrow(/not valid JSON/);
   });
 
@@ -217,7 +228,22 @@ describe('claudeCode', () => {
         subtype: 'success',
       }),
     });
+
     await expect(runHello()).rejects.toThrow(/failed to authenticate/);
+  });
+
+  it('throws an auth error when the envelope reports a low credit balance', async () => {
+    stubSpawn({
+      stdout: JSON.stringify({
+        is_error: true,
+        result: 'Credit balance is too low',
+        subtype: 'success',
+      }),
+    });
+    const failed = runHello();
+
+    await expect(failed).rejects.toThrow(TranslatorAuthError);
+    await expect(failed).rejects.toThrow(/Unset `ANTHROPIC_API_KEY`/);
   });
 
   it('throws a rate-limit error when the envelope reports 429', async () => {
@@ -230,6 +256,7 @@ describe('claudeCode', () => {
         subtype: 'success',
       }),
     });
+
     await expect(runHello()).rejects.toThrow(/usage limit/);
   });
 
@@ -241,6 +268,21 @@ describe('claudeCode', () => {
         subtype: 'error_during_execution',
       }),
     });
+
     await expect(runHello()).rejects.toThrow(/reported an error/);
+  });
+
+  it('throws the reported error without a subtype when the subtype is `success`', async () => {
+    stubSpawn({
+      stdout: JSON.stringify({
+        is_error: true,
+        result: 'Something broke.',
+        subtype: 'success',
+      }),
+    });
+
+    await expect(runHello()).rejects.toThrow(
+      'reported an error. Something broke.',
+    );
   });
 });
