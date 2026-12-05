@@ -395,6 +395,58 @@ describe('createTranslator', () => {
     ]);
   });
 
+  it('sends the halves of a split chunk one at a time', async () => {
+    let active = 0;
+    let peak = 0;
+    const translator = createTranslator({
+      translate: async (params: TranslateBatchRequest) => {
+        active += 1;
+        peak = Math.max(peak, active);
+        await Promise.resolve();
+        active -= 1;
+        if (params.items.length > 2) {
+          return [
+            {
+              sv: 'Hej',
+            },
+          ];
+        }
+        return params.items.map(() => ({
+          sv: 'Hej',
+        }));
+      },
+    });
+
+    await translator.batch?.([
+      {
+        fileId: 'src/a.tsx',
+        source: 'Hello',
+        sourceLocale: 'en',
+        targetLocale: 'sv',
+      },
+      {
+        fileId: 'src/a.tsx',
+        source: 'World',
+        sourceLocale: 'en',
+        targetLocale: 'sv',
+      },
+      {
+        fileId: 'src/a.tsx',
+        source: 'Save',
+        sourceLocale: 'en',
+        targetLocale: 'sv',
+      },
+      {
+        fileId: 'src/a.tsx',
+        source: 'Cancel',
+        sourceLocale: 'en',
+        targetLocale: 'sv',
+      },
+    ]);
+
+    expect(peak).toBe(1);
+  });
+
   it('returns an empty string when a translate response entry is not an object', async () => {
     const translator = createTranslator({
       translate: () => [

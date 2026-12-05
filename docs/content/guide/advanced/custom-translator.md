@@ -175,7 +175,7 @@ async translate({ items, signal }) {
 }
 ```
 
-yapyak runs your callback once — it won't retry it or act on `retryAfter`. A typed error, or any other error that escapes the callback, fails that chunk and surfaces as [`YAP0033`](/reference/diagnostics/YAP0033); the batch's other chunks complete normally. A `TranslatorAuthError` is the exception; see [Chunk failure](/guide/translating/errors#chunk-failure). For backoff, retry inside the callback and honor `Retry-After` yourself — the shipped translators do this at their [fetch layer](/guide/translating/errors#retry-behavior). See [Errors](/guide/translating/errors) for the full taxonomy.
+yapyak runs your callback once — it won't retry it or act on `retryAfter`. A typed error, or any other error that escapes the callback, fails that chunk and surfaces as [`YAP0033`](/reference/diagnostics/YAP0033); the batch's other chunks complete normally. A `TranslatorAuthError` is the exception; see [Chunk failure](/guide/translating/errors#chunk-failure). A response with the wrong number of entries is the one case where the callback runs again: yapyak splits the chunk in two and calls it once per half, one after the other, down to a single item. For backoff, retry inside the callback and honor `Retry-After` yourself — the shipped translators do this at their [fetch layer](/guide/translating/errors#retry-behavior). See [Errors](/guide/translating/errors) for the full taxonomy.
 
 ## A rules-based translator
 

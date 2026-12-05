@@ -204,10 +204,17 @@ export function createTranslator(input: CreateTranslatorInput): Translator {
     ) {
       signal?.throwIfAborted();
       const middle = Math.ceil(uniqueRequests.length / 2);
-      const [left, right] = await Promise.all([
-        runChunk(uniqueRequests.slice(0, middle), targetLocales, signal),
-        runChunk(uniqueRequests.slice(middle), targetLocales, signal),
-      ]);
+      const left = await runChunk(
+        uniqueRequests.slice(0, middle),
+        targetLocales,
+        signal,
+      );
+      signal?.throwIfAborted();
+      const right = await runChunk(
+        uniqueRequests.slice(middle),
+        targetLocales,
+        signal,
+      );
       return [
         ...left,
         ...right,

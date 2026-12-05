@@ -371,7 +371,7 @@ A custom translator is `createTranslator({ id, translate })` from `yapyak/transl
 - Forward `signal` to the request.
 - Throw `TranslatorAuthError`, `TranslatorRateLimitError`, `TranslatorTimeoutError`, `TranslatorNetworkError`, `TranslatorSafetyError`, `TranslatorInvalidResponseError`, or `TranslatorTruncatedError` from `yapyak/translator`.
 - Throw `TranslatorAuthError` only for a failure that every later chunk repeats: it ends the batch.
-- Retry inside the callback. yapyak runs it once.
+- Retry inside the callback. yapyak runs it once per chunk, and again per half when the response has the wrong number of entries.
 
 ## CLI
 
