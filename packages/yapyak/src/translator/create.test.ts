@@ -331,6 +331,70 @@ describe('createTranslator', () => {
     }
   });
 
+  it('splits a chunk in half and retries when the response length mismatches', async () => {
+    const batchSizes: number[] = [];
+    const translationsBySource: Record<string, string> = {
+      Cancel: 'Avbryt',
+      Hello: 'Hej',
+      Save: 'Spara',
+      World: 'Världen',
+    };
+    const translator = createTranslator({
+      translate: (params: TranslateBatchRequest) => {
+        batchSizes.push(params.items.length);
+        if (params.items.length > 2) {
+          return [
+            {
+              sv: 'Hej',
+            },
+          ];
+        }
+        return params.items.map((item) => ({
+          sv: translationsBySource[item.source] ?? '',
+        }));
+      },
+    });
+
+    const results = await translator.batch?.([
+      {
+        fileId: 'src/a.tsx',
+        source: 'Hello',
+        sourceLocale: 'en',
+        targetLocale: 'sv',
+      },
+      {
+        fileId: 'src/a.tsx',
+        source: 'World',
+        sourceLocale: 'en',
+        targetLocale: 'sv',
+      },
+      {
+        fileId: 'src/a.tsx',
+        source: 'Save',
+        sourceLocale: 'en',
+        targetLocale: 'sv',
+      },
+      {
+        fileId: 'src/a.tsx',
+        source: 'Cancel',
+        sourceLocale: 'en',
+        targetLocale: 'sv',
+      },
+    ]);
+
+    expect(batchSizes).toEqual([
+      4,
+      2,
+      2,
+    ]);
+    expect(results).toEqual([
+      'Hej',
+      'Världen',
+      'Spara',
+      'Avbryt',
+    ]);
+  });
+
   it('returns an empty string when a translate response entry is not an object', async () => {
     const translator = createTranslator({
       translate: () => [
