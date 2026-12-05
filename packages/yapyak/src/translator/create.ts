@@ -10,6 +10,7 @@ import type {
 } from './type';
 
 import { warnDiagnostic } from '../diagnostic';
+import { TranslatorAuthError } from './error';
 
 const DEFAULT_BATCH_SIZE = 25;
 const DEFAULT_CONCURRENCY = 5;
@@ -17,12 +18,14 @@ const DEFAULT_CONTEXT: ContextLevel = 'minimal';
 const DEFAULT_ID = 'custom';
 
 /**
- * Builds a translator from a `translate` function.
+ * Creates a translator from a `translate` function.
  *
  * @param input - The input.
  *
  * @example
  * ```ts
+ * import { createTranslator } from 'yapyak/translator';
+ *
  * const myTranslator = createTranslator({
  *   translate: async ({ items, sourceLocale, targetLocales }) => {
  *     const response = await fetch('https://my-api.example/translate', {
@@ -102,6 +105,7 @@ export function createTranslator(input: CreateTranslatorInput): Translator {
 
     const chunkResults: LocaleTranslations[][] = new Array(chunks.length);
     let cursor = 0;
+    let authError: TranslatorAuthError | undefined;
     async function runWorker(): Promise<void> {
       while (cursor < chunks.length) {
         const myIndex = cursor;
@@ -111,6 +115,10 @@ export function createTranslator(input: CreateTranslatorInput): Translator {
           continue;
         }
         batchOptions?.signal?.throwIfAborted();
+        if (authError !== undefined) {
+          batchOptions?.onChunkError?.(authError, chunk);
+          continue;
+        }
         try {
           const result = await runChunk(
             chunk,
@@ -122,6 +130,9 @@ export function createTranslator(input: CreateTranslatorInput): Translator {
           batchOptions?.onChunk?.(result.length * targetLocales.length);
         } catch (error) {
           batchOptions?.signal?.throwIfAborted();
+          if (error instanceof TranslatorAuthError) {
+            authError = error;
+          }
           if (batchOptions?.onChunkError) {
             batchOptions.onChunkError(error, chunk);
           } else {

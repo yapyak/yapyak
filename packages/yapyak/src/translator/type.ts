@@ -96,7 +96,7 @@ export type TranslateBatchOptions = {
    * Called when a chunk fails after retries.
    *
    * @remarks
-   * Abort errors do not fire this callback; they propagate via `signal`.
+   * Abort errors do not fire this callback; they propagate via `signal`. After a {@link TranslatorAuthError}, fires for every chunk not yet sent.
    */
   onChunkError?: (error: unknown, requests: TranslateRequest[]) => void;
   /** The abort signal. */

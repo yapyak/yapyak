@@ -1,21 +1,27 @@
 import { parseRetryAfterMs } from './fetch';
 
 /**
- * Base error thrown by every yapyak translator.
+ * Error thrown when a translator fails.
  *
  * @example
  * ```ts
- * import { TranslatorError, TranslatorRateLimitError } from 'yapyak/translator';
+ * import { TranslatorError, createTranslator } from 'yapyak/translator';
  *
+ * const translator = createTranslator({
+ *   translate: () => {
+ *     throw new TranslatorError('Auth failed', { vendor: 'my-vendor' });
+ *   }
+ * });
  * try {
- *   await translator(...);
+ *   await translator({
+ *     fileId: 'src/a.tsx',
+ *     source: 'Save changes',
+ *     sourceLocale: 'en',
+ *     targetLocale: 'sv'
+ *   });
  * } catch (error) {
- *   if (error instanceof TranslatorRateLimitError) {
- *     await delay(error.retryAfter ?? 30_000);
- *   } else if (error instanceof TranslatorError) {
- *     log(`Translator ${error.vendor} failed: ${error.message}`);
- *   } else {
- *     throw error;
+ *   if (error instanceof TranslatorError) {
+ *     console.error(`${error.vendor}: ${error.message}`); // output: 'my-vendor: Auth failed'
  *   }
  * }
  * ```
@@ -55,7 +61,7 @@ export class TranslatorError extends Error {
 }
 
 /**
- * Thrown when the translator API returned HTTP 429.
+ * Error thrown when the provider rate-limits the request.
  */
 export class TranslatorRateLimitError extends TranslatorError {
   constructor(
@@ -71,7 +77,12 @@ export class TranslatorRateLimitError extends TranslatorError {
   }
 }
 
-/** Thrown when the translator API returned HTTP 401 or 403. */
+/**
+ * Error thrown when the provider refuses the credentials or the account.
+ *
+ * @remarks
+ * Ends the batch. The batch sends no later chunk and passes this error to `onChunkError` for each one.
+ */
 export class TranslatorAuthError extends TranslatorError {
   constructor(
     message: string,
@@ -86,7 +97,7 @@ export class TranslatorAuthError extends TranslatorError {
 }
 
 /**
- * Thrown when the translator API response is not parseable or has the wrong shape.
+ * Error thrown when the provider response is not parseable or has the wrong shape.
  */
 export class TranslatorInvalidResponseError extends TranslatorError {
   constructor(
@@ -102,7 +113,7 @@ export class TranslatorInvalidResponseError extends TranslatorError {
 }
 
 /**
- * Thrown when the translator API signaled the response was truncated by the token limit.
+ * Error thrown when the provider signals that the token limit truncated the response.
  */
 export class TranslatorTruncatedError extends TranslatorError {
   constructor(
@@ -117,7 +128,7 @@ export class TranslatorTruncatedError extends TranslatorError {
   }
 }
 
-/** Thrown when the translator request timed out or was aborted. */
+/** Error thrown when the provider request times out or aborts. */
 export class TranslatorTimeoutError extends TranslatorError {
   constructor(
     message: string,
@@ -132,7 +143,7 @@ export class TranslatorTimeoutError extends TranslatorError {
 }
 
 /**
- * Thrown when the translator API blocked the response via a safety filter.
+ * Error thrown when the provider blocks the response via a safety filter.
  */
 export class TranslatorSafetyError extends TranslatorError {
   constructor(
@@ -148,7 +159,7 @@ export class TranslatorSafetyError extends TranslatorError {
 }
 
 /**
- * Thrown when the translator API returned a non-retryable HTTP error or the fetch layer failed.
+ * Error thrown when the provider returns an HTTP error or the network request fails.
  */
 export class TranslatorNetworkError extends TranslatorError {
   constructor(

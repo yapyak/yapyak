@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { resetWarn, setWarn } from '../warn';
 import { createTranslator } from './create';
+import { TranslatorAuthError } from './error';
 
 describe('createTranslator', () => {
   it('picks the matching per-locale translation for each request', async () => {
@@ -42,11 +43,11 @@ describe('createTranslator', () => {
     let receivedItems: number | undefined;
     let receivedLocales: string[] | undefined;
     const translator = createTranslator({
-      translate: (params: TranslateBatchRequest) => {
+      translate: (request: TranslateBatchRequest) => {
         calls += 1;
-        receivedItems = params.items.length;
-        receivedLocales = params.targetLocales;
-        return params.items.map(() => ({
+        receivedItems = request.items.length;
+        receivedLocales = request.targetLocales;
+        return request.items.map(() => ({
           de: 'Speichern',
           fr: 'Enregistrer',
           sv: 'Spara',
@@ -87,9 +88,9 @@ describe('createTranslator', () => {
   it('returns the union of target locales sorted alphabetically', async () => {
     let receivedLocales: string[] | undefined;
     const translator = createTranslator({
-      translate: (params: TranslateBatchRequest) => {
-        receivedLocales = params.targetLocales;
-        return params.items.map(() => ({
+      translate: (request: TranslateBatchRequest) => {
+        receivedLocales = request.targetLocales;
+        return request.items.map(() => ({
           de: 'b',
           fr: 'c',
           sv: 'a',
@@ -160,10 +161,10 @@ describe('createTranslator', () => {
     const chunkSizes: number[] = [];
     const translator = createTranslator({
       batchSize: 2,
-      translate: (params: TranslateBatchRequest) => {
+      translate: (request: TranslateBatchRequest) => {
         calls += 1;
-        chunkSizes.push(params.items.length);
-        return params.items.map(() => ({
+        chunkSizes.push(request.items.length);
+        return request.items.map(() => ({
           de: 'y',
           sv: 'x',
         }));
@@ -344,6 +345,7 @@ describe('createTranslator', () => {
         targetLocale: 'sv',
       },
     ]);
+
     expect(results).toEqual([
       '',
     ]);
@@ -428,6 +430,7 @@ describe('createTranslator', () => {
         targetLocale: 'sv',
       },
     ]);
+
     expect(results).toEqual([
       '',
     ]);
@@ -449,6 +452,7 @@ describe('createTranslator', () => {
         targetLocale: 'sv',
       },
     ]);
+
     expect(results).toEqual([
       '',
     ]);
@@ -468,6 +472,7 @@ describe('createTranslator', () => {
       sourceLocale: 'en',
       targetLocale: 'de',
     });
+
     expect(result).toBe('');
   });
 
@@ -476,15 +481,16 @@ describe('createTranslator', () => {
       translate: () => [],
     });
     const result = await translator.batch?.([]);
+
     expect(result).toEqual([]);
   });
 
   it('builds an item with `disambiguation` and `examples` from the request', async () => {
     let receivedItems: unknown[] | undefined;
     const translator = createTranslator({
-      translate: (params) => {
-        receivedItems = params.items;
-        return params.items.map(() => ({
+      translate: (request) => {
+        receivedItems = request.items;
+        return request.items.map(() => ({
           sv: 'Spara',
         }));
       },
@@ -504,6 +510,7 @@ describe('createTranslator', () => {
         targetLocale: 'sv',
       },
     ]);
+
     expect(receivedItems).toEqual([
       {
         disambiguation: 'button',
@@ -522,9 +529,9 @@ describe('createTranslator', () => {
     let receivedItems: unknown[] | undefined;
     const translator = createTranslator({
       context: 'none',
-      translate: (params) => {
-        receivedItems = params.items;
-        return params.items.map(() => ({
+      translate: (request) => {
+        receivedItems = request.items;
+        return request.items.map(() => ({
           sv: 'Spara',
         }));
       },
@@ -543,6 +550,7 @@ describe('createTranslator', () => {
         targetLocale: 'sv',
       },
     ]);
+
     expect(receivedItems).toEqual([
       {
         source: 'Save',
@@ -554,9 +562,9 @@ describe('createTranslator', () => {
     let receivedItems: unknown[] | undefined;
     const translator = createTranslator({
       context: 'none',
-      translate: (params) => {
-        receivedItems = params.items;
-        return params.items.map(() => ({
+      translate: (request) => {
+        receivedItems = request.items;
+        return request.items.map(() => ({
           sv: 'Spara',
         }));
       },
@@ -576,15 +584,16 @@ describe('createTranslator', () => {
       },
     ]);
     const item = receivedItems?.[0] as Record<string, unknown>;
+
     expect(item.examples).toBeUndefined();
   });
 
   it('builds an item with `attribute` at `minimal` context', async () => {
     let receivedItems: unknown[] | undefined;
     const translator = createTranslator({
-      translate: (params) => {
-        receivedItems = params.items;
-        return params.items.map(() => ({
+      translate: (request) => {
+        receivedItems = request.items;
+        return request.items.map(() => ({
           sv: 'Spara',
         }));
       },
@@ -604,15 +613,16 @@ describe('createTranslator', () => {
       },
     ]);
     const item = receivedItems?.[0] as Record<string, unknown>;
+
     expect(item.attribute).toBe('aria-label');
   });
 
   it('builds an item with `enclosingComponent` and `enclosingElement` at `minimal` context', async () => {
     let receivedItems: unknown[] | undefined;
     const translator = createTranslator({
-      translate: (params) => {
-        receivedItems = params.items;
-        return params.items.map(() => ({
+      translate: (request) => {
+        receivedItems = request.items;
+        return request.items.map(() => ({
           sv: 'Spara',
         }));
       },
@@ -631,6 +641,7 @@ describe('createTranslator', () => {
       },
     ]);
     const item = receivedItems?.[0] as Record<string, unknown>;
+
     expect(item.component).toBe('Header');
     expect(item.element).toBe('h1');
     expect(item.snippet).toBeUndefined();
@@ -646,6 +657,7 @@ describe('createTranslator', () => {
     });
     const controller = new AbortController();
     controller.abort(new Error('Cancelled before start.'));
+
     await expect(
       translator.batch?.(
         [
@@ -666,9 +678,9 @@ describe('createTranslator', () => {
   it('notifies the translate callback with the abort signal', async () => {
     let receivedSignal: AbortSignal | undefined;
     const translator = createTranslator({
-      translate: (params) => {
-        receivedSignal = params.signal;
-        return params.items.map(() => ({
+      translate: (request) => {
+        receivedSignal = request.signal;
+        return request.items.map(() => ({
           sv: 'Spara',
         }));
       },
@@ -687,6 +699,7 @@ describe('createTranslator', () => {
         signal: controller.signal,
       },
     );
+
     expect(receivedSignal).toBe(controller.signal);
   });
 
@@ -694,9 +707,9 @@ describe('createTranslator', () => {
     let receivedItems: unknown[] | undefined;
     const translator = createTranslator({
       context: 'rich',
-      translate: (params) => {
-        receivedItems = params.items;
-        return params.items.map(() => ({
+      translate: (request) => {
+        receivedItems = request.items;
+        return request.items.map(() => ({
           sv: 'Spara',
         }));
       },
@@ -715,6 +728,7 @@ describe('createTranslator', () => {
       },
     ]);
     const item = receivedItems?.[0] as Record<string, unknown>;
+
     expect(item.snippet).toBe('<h1>Save</h1>');
     expect(item.component).toBeUndefined();
   });
@@ -722,11 +736,11 @@ describe('createTranslator', () => {
   it('notifies `onChunkError` for every failed chunk', async () => {
     const translator = createTranslator({
       batchSize: 1,
-      translate: (params) => {
-        if (params.items.some((item) => item.source === 'Save')) {
+      translate: (request) => {
+        if (request.items.some((item) => item.source === 'Save')) {
           throw new Error('Transient API error');
         }
-        return params.items.map(() => ({
+        return request.items.map(() => ({
           sv: 'Avbryt',
         }));
       },
@@ -759,6 +773,7 @@ describe('createTranslator', () => {
         onChunkError,
       },
     );
+
     expect(failedSources).toEqual([
       'Save',
     ]);
@@ -767,11 +782,11 @@ describe('createTranslator', () => {
   it('preserves every succeeded chunk result when another chunk fails', async () => {
     const translator = createTranslator({
       batchSize: 1,
-      translate: (params) => {
-        if (params.items.some((item) => item.source === 'Save')) {
+      translate: (request) => {
+        if (request.items.some((item) => item.source === 'Save')) {
           throw new Error('Transient API error');
         }
-        return params.items.map(() => ({
+        return request.items.map(() => ({
           sv: 'Avbryt',
         }));
       },
@@ -795,9 +810,113 @@ describe('createTranslator', () => {
         onChunkError: () => {},
       },
     );
+
     expect(results).toEqual([
       '',
       'Avbryt',
     ]);
+  });
+
+  it('notifies `onChunkError` with the `TranslatorAuthError` for every chunk not sent', async () => {
+    const authError = new TranslatorAuthError('chunk failed', {
+      vendor: 'anthropic',
+    });
+    const translator = createTranslator({
+      batchSize: 1,
+      concurrency: 1,
+      translate: ({ items }) => {
+        if (items.some((item) => item.source === 'Save')) {
+          throw authError;
+        }
+        return items.map(() => ({
+          sv: 'Avbryt',
+        }));
+      },
+    });
+    const failures: [
+      unknown,
+      string,
+    ][] = [];
+    const onChunkError = (
+      error: unknown,
+      requests: TranslateRequest[],
+    ): void => {
+      for (const request of requests) {
+        failures.push([
+          error,
+          request.source,
+        ]);
+      }
+    };
+    await translator.batch?.(
+      [
+        {
+          fileId: 'src/a.tsx',
+          source: 'Save',
+          sourceLocale: 'en',
+          targetLocale: 'sv',
+        },
+        {
+          fileId: 'src/a.tsx',
+          source: 'Cancel',
+          sourceLocale: 'en',
+          targetLocale: 'sv',
+        },
+      ],
+      {
+        onChunkError,
+      },
+    );
+
+    expect(failures).toEqual([
+      [
+        authError,
+        'Save',
+      ],
+      [
+        authError,
+        'Cancel',
+      ],
+    ]);
+  });
+
+  it('warns once when a `TranslatorAuthError` ends the batch', async () => {
+    const translator = createTranslator({
+      batchSize: 1,
+      concurrency: 1,
+      translate: ({ items }) => {
+        if (items.some((item) => item.source === 'Save')) {
+          throw new TranslatorAuthError('chunk failed', {
+            vendor: 'anthropic',
+          });
+        }
+        return items.map(() => ({
+          sv: 'Avbryt',
+        }));
+      },
+    });
+    const warnSpy =
+      vi.fn<(message: string, meta?: Record<string, unknown>) => void>();
+    setWarn(warnSpy);
+    try {
+      await translator.batch?.([
+        {
+          fileId: 'src/a.tsx',
+          source: 'Save',
+          sourceLocale: 'en',
+          targetLocale: 'sv',
+        },
+        {
+          fileId: 'src/a.tsx',
+          source: 'Cancel',
+          sourceLocale: 'en',
+          targetLocale: 'sv',
+        },
+      ]);
+
+      expect(warnSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      resetWarn();
+    }
   });
 });

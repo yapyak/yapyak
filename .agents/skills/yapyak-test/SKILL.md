@@ -430,6 +430,23 @@ If a test does not exercise one of these edge cases, use the regular pool string
 
 Slarv basenames (`foo`, `bar`, `new`, `app`, `page`) are forbidden.
 
+**Error messages** (thrown by a mock translator):
+
+```
+'chunk failed'
+'Transient API error'
+```
+
+**Vendor ids** (the `id` of a shipped translator):
+
+```
+'anthropic'
+'openai'
+'gemini'
+'ollama'
+'claude-code'
+```
+
 **Environment variables:**
 
 ```
