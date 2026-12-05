@@ -343,7 +343,7 @@ export default defineConfig({
 | `@yapyak/openai` | `openai({ apiKey })` | `OPENAI_API_KEY` | Extras `seed`, `organization`, `user`; other OpenAI-compatible endpoints through `endpoint` and `headers` |
 | `@yapyak/gemini` | `gemini({ apiKey })` | `GEMINI_API_KEY` | `batchSize: 15` |
 | `@yapyak/ollama` | `ollama()` | none | `endpoint: 'http://localhost:11434/api/generate'`, `model: 'llama3.1'`, `timeout: 120_000`, `maxRetries: 1`, `batchSize: 8` |
-| `@yapyak/claude-code` | `claudeCode()` | the signed-in `claude` CLI | `concurrency: 2`, `timeout: 120_000`; no HTTP options; `model` falls back to the CLI's |
+| `@yapyak/claude-code` | `claudeCode()` | the signed-in `claude` CLI; with `ANTHROPIC_API_KEY` in the environment the CLI bills that API account | `concurrency: 2`, `timeout: 120_000`; no HTTP options; `model` falls back to the CLI's |
 
 | Shared option | Default | Sets |
 | --- | --- | --- |
