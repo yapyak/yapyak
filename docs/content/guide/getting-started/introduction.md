@@ -114,12 +114,14 @@ The stub can be filled by you, by your coding agent, or by a *translator*.
 A translator connects directly to a model using your API key:
 
 ```ts [yapyak.config.ts]
-import { defineConfig } from 'yapyak/config';
+import { defineConfig, readEnv } from 'yapyak/config';
 import { anthropic } from '@yapyak/anthropic';
+
+const env = readEnv(import.meta.url);
 
 export default defineConfig({
   translator: anthropic({
-    apiKey: process.env.ANTHROPIC_API_KEY,
+    apiKey: env.ANTHROPIC_API_KEY,
     voice: 'Concise and friendly',
     glossary: {
       cart: { sv: 'kundvagn' }

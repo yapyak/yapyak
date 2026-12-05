@@ -259,8 +259,10 @@ The model that fills empty stubs on save. yapyak ships translators for Anthropic
 ```ts
 import { anthropic } from '@yapyak/anthropic';
 
-translator: anthropic({ apiKey: process.env.ANTHROPIC_API_KEY }),
+translator: anthropic({ apiKey: env.ANTHROPIC_API_KEY }),
 ```
+
+`env` comes from [`readEnv`](#environment).
 
 Voice, glossary, context, [examples](/guide/translating/examples), batching, concurrency, and model selection are options on the translator itself. See [Translators](/guide/translating/overview).
 
@@ -336,6 +338,29 @@ syncHtmlAttributes: true,
 Turn it on for SPA frameworks and for Astro projects that switch locale through client-side islands. Leave it off when your layout sets the attributes itself, such as `<html lang={getLocale()} dir={getTextDirection(getLocale())}>` in an Astro layout that re-renders on navigation.
 
 **Type**: `boolean` · **Default**: `false`
+
+## Environment
+
+To read a value from `.env` in `yapyak.config.ts`, call `readEnv`:
+
+```ts [yapyak.config.ts]
+import { defineConfig, readEnv } from 'yapyak/config';
+import { anthropic } from '@yapyak/anthropic';
+
+const env = readEnv(import.meta.url);
+
+export default defineConfig({
+  translator: anthropic({ apiKey: env.ANTHROPIC_API_KEY })
+});
+```
+
+`env` resolves a name from three sources. The first one that has it wins:
+
+1. The environment variables
+2. `.env.local` next to the config
+3. `.env` next to the config
+
+The files never reach `process.env`, so a key in `.env` stays out of every process yapyak starts.
 
 ## Config at runtime
 

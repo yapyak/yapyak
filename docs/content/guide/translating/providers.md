@@ -6,12 +6,14 @@ order: 3
 A translator connects yapyak to a model. yapyak ships five; any other backend is a [custom translator](/guide/advanced/custom-translator) away.
 
 ```ts [yapyak.config.ts]
-import { defineConfig } from 'yapyak/config';
+import { defineConfig, readEnv } from 'yapyak/config';
 import { anthropic } from '@yapyak/anthropic';
+
+const env = readEnv(import.meta.url);
 
 export default defineConfig({
   translator: anthropic({
-    apiKey: process.env.ANTHROPIC_API_KEY
+    apiKey: env.ANTHROPIC_API_KEY
   })
 });
 ```
@@ -57,7 +59,7 @@ The OpenAI factory accepts three options the others don't: `seed` (repeatable re
 
 ```ts
 openai({
-  apiKey: process.env.OPENAI_API_KEY,
+  apiKey: env.OPENAI_API_KEY,
   seed: 42,
   organization: 'org-abc',
   user: 'user-123'
@@ -86,7 +88,7 @@ Ollama defaults to a 120s timeout and 1 retry (versus 30s/2 for the API provider
 
 ## Claude Code
 
-`claudeCode()` has no required arguments. It spawns the `claude` CLI in print mode, so translation runs on the developer's Claude subscription instead of an API key. Install [Claude Code](https://claude.com/claude-code) and sign in by running `claude` once. If translation fails with an authentication error, the CLI's saved token has expired. Run `/login` to refresh it.
+`claudeCode()` has no required arguments. It spawns the `claude` CLI in print mode, so translation runs on the developer's Claude subscription instead of an API key. Install [Claude Code](https://claude.com/claude-code) and sign in by running `claude` once. If translation fails with a sign-in error, the CLI's saved token has expired. Run `/login` to refresh it.
 
 ```ts
 claudeCode()
@@ -101,8 +103,8 @@ The HTTP options don't apply: there is no `apiKey`, `endpoint`, `headers`, `temp
 CI has no signed-in CLI. That only matters when CI actually translates: `yapyak check` never touches the translator, so a plain `claudeCode()` config is fine for a check-only pipeline. For a pipeline that runs [`yapyak translate`](/reference/cli/translate), pick the translator by environment:
 
 ```ts
-translator: process.env.CI
-  ? anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
+translator: env.CI
+  ? anthropic({ apiKey: env.ANTHROPIC_API_KEY })
   : claudeCode()
 ```
 
@@ -111,12 +113,14 @@ translator: process.env.CI
 The translator is one config field. To switch, swap the factory and the import. Existing translations stay. `yapyak translate --force` re-runs the new translator over every entry; see [Coverage](/guide/translating/coverage).
 
 ```ts [yapyak.config.ts]
-import { defineConfig } from 'yapyak/config';
+import { defineConfig, readEnv } from 'yapyak/config';
 import { openai } from '@yapyak/openai';
+
+const env = readEnv(import.meta.url);
 
 export default defineConfig({
   translator: openai({
-    apiKey: process.env.OPENAI_API_KEY
+    apiKey: env.OPENAI_API_KEY
   })
 });
 ```

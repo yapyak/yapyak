@@ -99,17 +99,18 @@ const MAX_TOKENS_PER_ITEM = 96;
  *
  * @param options - The options.
  *
+ * @throws {Error} when `apiKey` is missing or empty.
+ *
  * @example
  * ```ts [yapyak.config.ts]
- * import { defineConfig } from 'yapyak/config';
+ * import { defineConfig, readEnv } from 'yapyak/config';
  * import { anthropic } from '@yapyak/anthropic';
  *
+ * const env = readEnv(import.meta.url);
  * export default defineConfig({
- *   translator: anthropic({ apiKey: process.env.ANTHROPIC_API_KEY! })
+ *   translator: anthropic({ apiKey: env.ANTHROPIC_API_KEY })
  * });
  * ```
- *
- * @throws {Error} When `apiKey` is missing or empty.
  */
 export function anthropic(options: AnthropicOptions): Translator {
   if (!options.apiKey) {

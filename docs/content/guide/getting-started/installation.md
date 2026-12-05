@@ -604,13 +604,13 @@ export default defineConfig({
 
 {% switch group="translator" %}
 {% when value="anthropic" %}
-Get an [Anthropic API key](https://console.anthropic.com) and set `ANTHROPIC_API_KEY` in your environment.
+Get an [Anthropic API key](https://console.anthropic.com) and set `ANTHROPIC_API_KEY` in `.env` at your project root or in your environment.
 {% /when %}
 {% when value="openai" %}
-Get an [OpenAI API key](https://platform.openai.com) and set `OPENAI_API_KEY` in your environment.
+Get an [OpenAI API key](https://platform.openai.com) and set `OPENAI_API_KEY` in `.env` at your project root or in your environment.
 {% /when %}
 {% when value="gemini" %}
-Get a [Gemini API key](https://aistudio.google.com/apikey) and set `GEMINI_API_KEY` in your environment.
+Get a [Gemini API key](https://aistudio.google.com/apikey) and set `GEMINI_API_KEY` in `.env` at your project root or in your environment.
 {% /when %}
 {% when value="ollama" %}
 Install [Ollama](https://ollama.com) and pull a model:
@@ -649,45 +649,51 @@ export default defineConfig({
 {% /when %}
 {% when value="anthropic" %}
 ```ts [yapyak.config.ts]
-import { defineConfig } from 'yapyak/config';
+import { defineConfig, readEnv } from 'yapyak/config';
 import { anthropic } from '@yapyak/anthropic';
 import { react } from '@yapyak/react/processor';
+
+const env = readEnv(import.meta.url);
 
 export default defineConfig({
   processors: [react()],
   syncHtmlAttributes: true,
   translator: anthropic({
-    apiKey: process.env.ANTHROPIC_API_KEY
+    apiKey: env.ANTHROPIC_API_KEY
   })
 });
 ```
 {% /when %}
 {% when value="openai" %}
 ```ts [yapyak.config.ts]
-import { defineConfig } from 'yapyak/config';
+import { defineConfig, readEnv } from 'yapyak/config';
 import { openai } from '@yapyak/openai';
 import { react } from '@yapyak/react/processor';
+
+const env = readEnv(import.meta.url);
 
 export default defineConfig({
   processors: [react()],
   syncHtmlAttributes: true,
   translator: openai({
-    apiKey: process.env.OPENAI_API_KEY
+    apiKey: env.OPENAI_API_KEY
   })
 });
 ```
 {% /when %}
 {% when value="gemini" %}
 ```ts [yapyak.config.ts]
-import { defineConfig } from 'yapyak/config';
+import { defineConfig, readEnv } from 'yapyak/config';
 import { gemini } from '@yapyak/gemini';
 import { react } from '@yapyak/react/processor';
+
+const env = readEnv(import.meta.url);
 
 export default defineConfig({
   processors: [react()],
   syncHtmlAttributes: true,
   translator: gemini({
-    apiKey: process.env.GEMINI_API_KEY
+    apiKey: env.GEMINI_API_KEY
   })
 });
 ```
@@ -735,45 +741,51 @@ export default defineConfig({
 {% /when %}
 {% when value="anthropic" %}
 ```ts [yapyak.config.ts]
-import { defineConfig } from 'yapyak/config';
+import { defineConfig, readEnv } from 'yapyak/config';
 import { anthropic } from '@yapyak/anthropic';
 import { react } from '@yapyak/react/processor';
+
+const env = readEnv(import.meta.url);
 
 export default defineConfig({
   persistence: 'cookie',
   processors: [react()],
   translator: anthropic({
-    apiKey: process.env.ANTHROPIC_API_KEY
+    apiKey: env.ANTHROPIC_API_KEY
   })
 });
 ```
 {% /when %}
 {% when value="openai" %}
 ```ts [yapyak.config.ts]
-import { defineConfig } from 'yapyak/config';
+import { defineConfig, readEnv } from 'yapyak/config';
 import { openai } from '@yapyak/openai';
 import { react } from '@yapyak/react/processor';
+
+const env = readEnv(import.meta.url);
 
 export default defineConfig({
   persistence: 'cookie',
   processors: [react()],
   translator: openai({
-    apiKey: process.env.OPENAI_API_KEY
+    apiKey: env.OPENAI_API_KEY
   })
 });
 ```
 {% /when %}
 {% when value="gemini" %}
 ```ts [yapyak.config.ts]
-import { defineConfig } from 'yapyak/config';
+import { defineConfig, readEnv } from 'yapyak/config';
 import { gemini } from '@yapyak/gemini';
 import { react } from '@yapyak/react/processor';
+
+const env = readEnv(import.meta.url);
 
 export default defineConfig({
   persistence: 'cookie',
   processors: [react()],
   translator: gemini({
-    apiKey: process.env.GEMINI_API_KEY
+    apiKey: env.GEMINI_API_KEY
   })
 });
 ```
@@ -821,45 +833,51 @@ export default defineConfig({
 {% /when %}
 {% when value="anthropic" %}
 ```ts [yapyak.config.ts]
-import { defineConfig } from 'yapyak/config';
+import { defineConfig, readEnv } from 'yapyak/config';
 import { anthropic } from '@yapyak/anthropic';
 import { react } from '@yapyak/react/processor';
+
+const env = readEnv(import.meta.url);
 
 export default defineConfig({
   persistence: 'cookie',
   processors: [react()],
   translator: anthropic({
-    apiKey: process.env.ANTHROPIC_API_KEY
+    apiKey: env.ANTHROPIC_API_KEY
   })
 });
 ```
 {% /when %}
 {% when value="openai" %}
 ```ts [yapyak.config.ts]
-import { defineConfig } from 'yapyak/config';
+import { defineConfig, readEnv } from 'yapyak/config';
 import { openai } from '@yapyak/openai';
 import { react } from '@yapyak/react/processor';
+
+const env = readEnv(import.meta.url);
 
 export default defineConfig({
   persistence: 'cookie',
   processors: [react()],
   translator: openai({
-    apiKey: process.env.OPENAI_API_KEY
+    apiKey: env.OPENAI_API_KEY
   })
 });
 ```
 {% /when %}
 {% when value="gemini" %}
 ```ts [yapyak.config.ts]
-import { defineConfig } from 'yapyak/config';
+import { defineConfig, readEnv } from 'yapyak/config';
 import { gemini } from '@yapyak/gemini';
 import { react } from '@yapyak/react/processor';
+
+const env = readEnv(import.meta.url);
 
 export default defineConfig({
   persistence: 'cookie',
   processors: [react()],
   translator: gemini({
-    apiKey: process.env.GEMINI_API_KEY
+    apiKey: env.GEMINI_API_KEY
   })
 });
 ```
@@ -914,45 +932,51 @@ export default defineConfig({
 {% /when %}
 {% when value="anthropic" %}
 ```ts [yapyak.config.ts]
-import { defineConfig } from 'yapyak/config';
+import { defineConfig, readEnv } from 'yapyak/config';
 import { anthropic } from '@yapyak/anthropic';
 import { vue } from '@yapyak/vue/processor';
+
+const env = readEnv(import.meta.url);
 
 export default defineConfig({
   processors: [vue()],
   syncHtmlAttributes: true,
   translator: anthropic({
-    apiKey: process.env.ANTHROPIC_API_KEY
+    apiKey: env.ANTHROPIC_API_KEY
   })
 });
 ```
 {% /when %}
 {% when value="openai" %}
 ```ts [yapyak.config.ts]
-import { defineConfig } from 'yapyak/config';
+import { defineConfig, readEnv } from 'yapyak/config';
 import { openai } from '@yapyak/openai';
 import { vue } from '@yapyak/vue/processor';
+
+const env = readEnv(import.meta.url);
 
 export default defineConfig({
   processors: [vue()],
   syncHtmlAttributes: true,
   translator: openai({
-    apiKey: process.env.OPENAI_API_KEY
+    apiKey: env.OPENAI_API_KEY
   })
 });
 ```
 {% /when %}
 {% when value="gemini" %}
 ```ts [yapyak.config.ts]
-import { defineConfig } from 'yapyak/config';
+import { defineConfig, readEnv } from 'yapyak/config';
 import { gemini } from '@yapyak/gemini';
 import { vue } from '@yapyak/vue/processor';
+
+const env = readEnv(import.meta.url);
 
 export default defineConfig({
   processors: [vue()],
   syncHtmlAttributes: true,
   translator: gemini({
-    apiKey: process.env.GEMINI_API_KEY
+    apiKey: env.GEMINI_API_KEY
   })
 });
 ```
@@ -1005,16 +1029,18 @@ export default defineConfig({
 It also writes a starter `yapyak.config.ts` at the project root. Add the translator:
 
 ```ts [yapyak.config.ts]
-import { defineConfig } from 'yapyak/config';
+import { defineConfig, readEnv } from 'yapyak/config';
 import { anthropic } from '@yapyak/anthropic';
 import { nuxt } from '@yapyak/nuxt/processor';
+
+const env = readEnv(import.meta.url);
 
 export default defineConfig({
   persistence: 'cookie',
   processors: [nuxt()],
   syncHtmlAttributes: true,
   translator: anthropic({
-    apiKey: process.env.ANTHROPIC_API_KEY
+    apiKey: env.ANTHROPIC_API_KEY
   })
 });
 ```
@@ -1023,16 +1049,18 @@ export default defineConfig({
 It also writes a starter `yapyak.config.ts` at the project root. Add the translator:
 
 ```ts [yapyak.config.ts]
-import { defineConfig } from 'yapyak/config';
+import { defineConfig, readEnv } from 'yapyak/config';
 import { openai } from '@yapyak/openai';
 import { nuxt } from '@yapyak/nuxt/processor';
+
+const env = readEnv(import.meta.url);
 
 export default defineConfig({
   persistence: 'cookie',
   processors: [nuxt()],
   syncHtmlAttributes: true,
   translator: openai({
-    apiKey: process.env.OPENAI_API_KEY
+    apiKey: env.OPENAI_API_KEY
   })
 });
 ```
@@ -1041,16 +1069,18 @@ export default defineConfig({
 It also writes a starter `yapyak.config.ts` at the project root. Add the translator:
 
 ```ts [yapyak.config.ts]
-import { defineConfig } from 'yapyak/config';
+import { defineConfig, readEnv } from 'yapyak/config';
 import { gemini } from '@yapyak/gemini';
 import { nuxt } from '@yapyak/nuxt/processor';
+
+const env = readEnv(import.meta.url);
 
 export default defineConfig({
   persistence: 'cookie',
   processors: [nuxt()],
   syncHtmlAttributes: true,
   translator: gemini({
-    apiKey: process.env.GEMINI_API_KEY
+    apiKey: env.GEMINI_API_KEY
   })
 });
 ```
@@ -1111,45 +1141,51 @@ export default defineConfig({
 {% /when %}
 {% when value="anthropic" %}
 ```ts [yapyak.config.ts]
-import { defineConfig } from 'yapyak/config';
+import { defineConfig, readEnv } from 'yapyak/config';
 import { anthropic } from '@yapyak/anthropic';
 import { svelte } from '@yapyak/svelte/processor';
+
+const env = readEnv(import.meta.url);
 
 export default defineConfig({
   processors: [svelte()],
   syncHtmlAttributes: true,
   translator: anthropic({
-    apiKey: process.env.ANTHROPIC_API_KEY
+    apiKey: env.ANTHROPIC_API_KEY
   })
 });
 ```
 {% /when %}
 {% when value="openai" %}
 ```ts [yapyak.config.ts]
-import { defineConfig } from 'yapyak/config';
+import { defineConfig, readEnv } from 'yapyak/config';
 import { openai } from '@yapyak/openai';
 import { svelte } from '@yapyak/svelte/processor';
+
+const env = readEnv(import.meta.url);
 
 export default defineConfig({
   processors: [svelte()],
   syncHtmlAttributes: true,
   translator: openai({
-    apiKey: process.env.OPENAI_API_KEY
+    apiKey: env.OPENAI_API_KEY
   })
 });
 ```
 {% /when %}
 {% when value="gemini" %}
 ```ts [yapyak.config.ts]
-import { defineConfig } from 'yapyak/config';
+import { defineConfig, readEnv } from 'yapyak/config';
 import { gemini } from '@yapyak/gemini';
 import { svelte } from '@yapyak/svelte/processor';
+
+const env = readEnv(import.meta.url);
 
 export default defineConfig({
   processors: [svelte()],
   syncHtmlAttributes: true,
   translator: gemini({
-    apiKey: process.env.GEMINI_API_KEY
+    apiKey: env.GEMINI_API_KEY
   })
 });
 ```
@@ -1198,48 +1234,54 @@ export default defineConfig({
 {% /when %}
 {% when value="anthropic" %}
 ```ts [yapyak.config.ts]
-import { defineConfig } from 'yapyak/config';
+import { defineConfig, readEnv } from 'yapyak/config';
 import { anthropic } from '@yapyak/anthropic';
 import { svelte } from '@yapyak/svelte/processor';
+
+const env = readEnv(import.meta.url);
 
 export default defineConfig({
   persistence: 'cookie',
   processors: [svelte()],
   syncHtmlAttributes: true,
   translator: anthropic({
-    apiKey: process.env.ANTHROPIC_API_KEY
+    apiKey: env.ANTHROPIC_API_KEY
   })
 });
 ```
 {% /when %}
 {% when value="openai" %}
 ```ts [yapyak.config.ts]
-import { defineConfig } from 'yapyak/config';
+import { defineConfig, readEnv } from 'yapyak/config';
 import { openai } from '@yapyak/openai';
 import { svelte } from '@yapyak/svelte/processor';
+
+const env = readEnv(import.meta.url);
 
 export default defineConfig({
   persistence: 'cookie',
   processors: [svelte()],
   syncHtmlAttributes: true,
   translator: openai({
-    apiKey: process.env.OPENAI_API_KEY
+    apiKey: env.OPENAI_API_KEY
   })
 });
 ```
 {% /when %}
 {% when value="gemini" %}
 ```ts [yapyak.config.ts]
-import { defineConfig } from 'yapyak/config';
+import { defineConfig, readEnv } from 'yapyak/config';
 import { gemini } from '@yapyak/gemini';
 import { svelte } from '@yapyak/svelte/processor';
+
+const env = readEnv(import.meta.url);
 
 export default defineConfig({
   persistence: 'cookie',
   processors: [svelte()],
   syncHtmlAttributes: true,
   translator: gemini({
-    apiKey: process.env.GEMINI_API_KEY
+    apiKey: env.GEMINI_API_KEY
   })
 });
 ```
@@ -1295,48 +1337,54 @@ export default defineConfig({
 {% /when %}
 {% when value="anthropic" %}
 ```ts [yapyak.config.ts]
-import { defineConfig } from 'yapyak/config';
+import { defineConfig, readEnv } from 'yapyak/config';
 import { anthropic } from '@yapyak/anthropic';
 import { astro } from '@yapyak/astro/processor';
+
+const env = readEnv(import.meta.url);
 
 export default defineConfig({
   persistence: 'cookie',
   processors: [astro()],
   syncHtmlAttributes: true,
   translator: anthropic({
-    apiKey: process.env.ANTHROPIC_API_KEY
+    apiKey: env.ANTHROPIC_API_KEY
   })
 });
 ```
 {% /when %}
 {% when value="openai" %}
 ```ts [yapyak.config.ts]
-import { defineConfig } from 'yapyak/config';
+import { defineConfig, readEnv } from 'yapyak/config';
 import { openai } from '@yapyak/openai';
 import { astro } from '@yapyak/astro/processor';
+
+const env = readEnv(import.meta.url);
 
 export default defineConfig({
   persistence: 'cookie',
   processors: [astro()],
   syncHtmlAttributes: true,
   translator: openai({
-    apiKey: process.env.OPENAI_API_KEY
+    apiKey: env.OPENAI_API_KEY
   })
 });
 ```
 {% /when %}
 {% when value="gemini" %}
 ```ts [yapyak.config.ts]
-import { defineConfig } from 'yapyak/config';
+import { defineConfig, readEnv } from 'yapyak/config';
 import { gemini } from '@yapyak/gemini';
 import { astro } from '@yapyak/astro/processor';
+
+const env = readEnv(import.meta.url);
 
 export default defineConfig({
   persistence: 'cookie',
   processors: [astro()],
   syncHtmlAttributes: true,
   translator: gemini({
-    apiKey: process.env.GEMINI_API_KEY
+    apiKey: env.GEMINI_API_KEY
   })
 });
 ```
@@ -1496,7 +1544,7 @@ Every navigation re-runs the middleware and re-renders the layout, so `<html lan
 {% when value="nuxt" %}
 {% /when %}
 {% else %}
-Tell TypeScript about yapyak's generated types and the config file:
+Tell TypeScript about yapyak's generated types and the config:
 
 ```diff [tsconfig.json]
  {

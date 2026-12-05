@@ -233,6 +233,10 @@ Narrow a string from a URL, a form, or a cookie with `isLocale()` or `parseLocal
 
 Every field is optional. Export the result of `defineConfig` from `yapyak/config`.
 
+- Read a `.env` value with `readEnv` from `yapyak/config`: `const env = readEnv(import.meta.url)`, then `apiKey: env.ANTHROPIC_API_KEY`.
+- Set a value in the environment to override `.env.local`, and in `.env.local` to override `.env` next to the config.
+- Never read a `.env` value through `process.env` → read it from `env`.
+
 | Field | Default | Sets |
 | --- | --- | --- |
 | `sourceLocale` | `defaultLocale` | The language the source strings are written in. Set it only when it differs from `defaultLocale` |
@@ -319,12 +323,14 @@ Fill empty stubs by hand only when the project has no translator or the user ask
 A translator fills empty stubs on save and in `yapyak translate`. Requests go from the developer's machine to the provider. Set one in `yapyak.config.ts`:
 
 ```ts [yapyak.config.ts]
-import { defineConfig } from 'yapyak/config';
+import { defineConfig, readEnv } from 'yapyak/config';
 import { anthropic } from '@yapyak/anthropic';
+
+const env = readEnv(import.meta.url);
 
 export default defineConfig({
   translator: anthropic({
-    apiKey: process.env.ANTHROPIC_API_KEY,
+    apiKey: env.ANTHROPIC_API_KEY,
     glossary: { cart: { sv: 'kundvagn' } },
     voice: 'Concise and friendly'
   })
@@ -355,15 +361,16 @@ export default defineConfig({
 | `headers` | `{}` | Extra HTTP headers |
 | `endpoint` | per provider | API URL |
 
-- The `t.as()` context is sent at every `context` level.
-- A voice or glossary change affects new translations only. Run `yapyak translate --force` or `yapyak retranslate "<source>"` to propagate it.
-- Pick the translator by environment when CI has no signed-in CLI: `process.env.CI ? anthropic({ apiKey: process.env.ANTHROPIC_API_KEY }) : claudeCode()`.
+- Keep `t.as()` under `context: 'none'`: its context is sent at every level.
+- Run `yapyak translate --force` or `yapyak retranslate "<source>"` after a voice or glossary change. The change affects new translations only.
+- Pick the translator by environment when CI has no signed-in CLI: `env.CI ? anthropic({ apiKey: env.ANTHROPIC_API_KEY }) : claudeCode()`.
 
 A custom translator is `createTranslator({ id, translate })` from `yapyak/translator`:
 
 - `translate({ items, signal, sourceLocale, targetLocales })` returns one object per item, in item order, keyed by every target locale.
 - Forward `signal` to the request.
 - Throw `TranslatorAuthError`, `TranslatorRateLimitError`, `TranslatorTimeoutError`, `TranslatorNetworkError`, `TranslatorSafetyError`, `TranslatorInvalidResponseError`, or `TranslatorTruncatedError` from `yapyak/translator`.
+- Throw `TranslatorAuthError` only for a failure that every later chunk repeats: it ends the batch.
 - Retry inside the callback. yapyak runs it once.
 
 ## CLI

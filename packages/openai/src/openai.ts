@@ -106,17 +106,18 @@ const MAX_COMPLETION_TOKENS_MODEL_RX = /^(gpt-5|o[1-9])/;
  *
  * @param options - The options.
  *
+ * @throws {Error} when `apiKey` is missing or empty.
+ *
  * @example
  * ```ts [yapyak.config.ts]
- * import { defineConfig } from 'yapyak/config';
+ * import { defineConfig, readEnv } from 'yapyak/config';
  * import { openai } from '@yapyak/openai';
  *
+ * const env = readEnv(import.meta.url);
  * export default defineConfig({
- *   translator: openai({ apiKey: process.env.OPENAI_API_KEY! })
+ *   translator: openai({ apiKey: env.OPENAI_API_KEY })
  * });
  * ```
- *
- * @throws {Error} When `apiKey` is missing or empty.
  */
 export function openai(options: OpenAIOptions): Translator {
   if (!options.apiKey) {

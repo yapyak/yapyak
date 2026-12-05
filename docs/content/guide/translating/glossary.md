@@ -6,12 +6,14 @@ order: 5
 `glossary` is a map of source strings to fixed translations. The model is instructed to use them as-is rather than retranslate.
 
 ```ts [yapyak.config.ts]
-import { defineConfig } from 'yapyak/config';
+import { defineConfig, readEnv } from 'yapyak/config';
 import { anthropic } from '@yapyak/anthropic';
+
+const env = readEnv(import.meta.url);
 
 export default defineConfig({
   translator: anthropic({
-    apiKey: process.env.ANTHROPIC_API_KEY,
+    apiKey: env.ANTHROPIC_API_KEY,
     glossary: {
       cart: {
         sv: 'kundvagn',

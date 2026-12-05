@@ -48,7 +48,13 @@ const myTranslator = createTranslator({
   examples: 3,
   id: 'my-translator',
   async translate({ items, signal, sourceLocale, targetLocales }) {
-    // ...
+    const response = await fetch('https://my-translation.internal/translate', {
+      body: JSON.stringify({ items, sourceLocale, targetLocales }),
+      method: 'POST',
+      signal
+    });
+    const data = await response.json();
+    return data.translations;
   }
 });
 ```
@@ -137,7 +143,8 @@ async translate({ items, signal }) {
     method: 'POST',
     signal
   });
-  // ...
+  const data = await response.json();
+  return data.translations;
 }
 ```
 
@@ -163,11 +170,12 @@ async translate({ items, signal }) {
       vendor: 'my-vendor'
     });
   }
-  // ...
+  const data = await response.json();
+  return data.translations;
 }
 ```
 
-yapyak runs your callback once — it won't retry it or act on `retryAfter`. A typed error, or any other error that escapes the callback, fails that chunk and surfaces as [`YAP0033`](/reference/diagnostics/YAP0033); the batch's other chunks complete normally. For backoff, retry inside the callback and honor `Retry-After` yourself — the shipped translators do this at their [fetch layer](/guide/translating/errors#retry-behavior). See [Errors](/guide/translating/errors) for the full taxonomy.
+yapyak runs your callback once — it won't retry it or act on `retryAfter`. A typed error, or any other error that escapes the callback, fails that chunk and surfaces as [`YAP0033`](/reference/diagnostics/YAP0033); the batch's other chunks complete normally. A `TranslatorAuthError` is the exception; see [Chunk failure](/guide/translating/errors#chunk-failure). For backoff, retry inside the callback and honor `Retry-After` yourself — the shipped translators do this at their [fetch layer](/guide/translating/errors#retry-behavior). See [Errors](/guide/translating/errors) for the full taxonomy.
 
 ## A rules-based translator
 
@@ -211,13 +219,17 @@ Strings not in the rules map fall through to the source string. Useful as a dev-
 
 Routing translator that sends some locales to one provider and others to another:
 
-```ts
+```ts [yapyak.config.ts]
+import { readEnv } from 'yapyak/config';
 import { createTranslator } from 'yapyak/translator';
 import { anthropic } from '@yapyak/anthropic';
 import { openai } from '@yapyak/openai';
 
-const claude = anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
-const gpt = openai({ apiKey: process.env.OPENAI_API_KEY });
+const env = readEnv(import.meta.url);
+
+const claude = anthropic({ apiKey: env.ANTHROPIC_API_KEY });
+
+const gpt = openai({ apiKey: env.OPENAI_API_KEY });
 
 function pickProvider(targetLocale: string) {
   if (targetLocale === 'ja' || targetLocale === 'zh') {

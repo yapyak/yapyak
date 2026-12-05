@@ -21,7 +21,7 @@ try {
 
 | Class | Fires on | Carries |
 |---|---|---|
-| [`TranslatorAuthError`](/reference/yapyak/translator/TranslatorAuthError) | HTTP 401 or 403. Bad or missing API key. | `vendor` |
+| [`TranslatorAuthError`](/reference/yapyak/translator/TranslatorAuthError) | HTTP 401 or 403. Rejected API key. From `claudeCode()`, a signed-out CLI or an account without credit. | `vendor` |
 | [`TranslatorRateLimitError`](/reference/yapyak/translator/TranslatorRateLimitError) | HTTP 429. Provider rate limit. | `vendor`, `retryAfter` (ms) when the provider sent one |
 | [`TranslatorTimeoutError`](/reference/yapyak/translator/TranslatorTimeoutError) | Request exceeded `timeout` or was aborted. | `vendor` |
 | [`TranslatorNetworkError`](/reference/yapyak/translator/TranslatorNetworkError) | Other HTTP failures and network errors. | `vendor`, `status` when known |
@@ -47,12 +47,14 @@ Retries happen inside the provider's fetch layer **before** any typed error is c
 `maxRetries` defaults to `2` (Ollama: `1`). Override per provider:
 
 ```ts [yapyak.config.ts]
-import { defineConfig } from 'yapyak/config';
+import { defineConfig, readEnv } from 'yapyak/config';
 import { anthropic } from '@yapyak/anthropic';
+
+const env = readEnv(import.meta.url);
 
 export default defineConfig({
   translator: anthropic({
-    apiKey: process.env.ANTHROPIC_API_KEY,
+    apiKey: env.ANTHROPIC_API_KEY,
     maxRetries: 5
   })
 });
@@ -61,6 +63,8 @@ export default defineConfig({
 ## Chunk failure
 
 When an error escapes retries (or fires from a non-retryable type), yapyak catches it at the chunk boundary. The whole chunk's translations are lost, the surrounding chunks complete normally, and the failure is reported as [`YAP0033`](/reference/diagnostics/YAP0033). A chunk is `batchSize` items, so a safety block on one item drops the rest of that chunk's translations with it.
+
+A `TranslatorAuthError` ends the batch. Every later chunk would fail on the same credentials, so yapyak sends none of them and reports each one with that error.
 
 The translator never throws back to your application code. Chunk failures surface through the diagnostic stream; the dev-time loop continues with whatever completed.
 

@@ -99,17 +99,18 @@ const MAX_TOKENS_PER_ITEM = 96;
  *
  * @param options - The options.
  *
+ * @throws {Error} when `apiKey` is missing or empty.
+ *
  * @example
  * ```ts [yapyak.config.ts]
- * import { defineConfig } from 'yapyak/config';
+ * import { defineConfig, readEnv } from 'yapyak/config';
  * import { gemini } from '@yapyak/gemini';
  *
+ * const env = readEnv(import.meta.url);
  * export default defineConfig({
- *   translator: gemini({ apiKey: process.env.GEMINI_API_KEY! })
+ *   translator: gemini({ apiKey: env.GEMINI_API_KEY })
  * });
  * ```
- *
- * @throws {Error} When `apiKey` is missing or empty.
  */
 export function gemini(options: GeminiOptions): Translator {
   if (!options.apiKey) {

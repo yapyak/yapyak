@@ -89,11 +89,13 @@ bunx yapyak translate sv -f
 
   <d>Add a translator to</d> <c>yapyak.config.ts</c><d>:</d>
 
+    import { readEnv } from 'yapyak/config';
     import { anthropic } from '@yapyak/anthropic';
 
+    const env = readEnv(import.meta.url);
+
     export default {
-      translator: anthropic({ apiKey: process.env.ANTHROPIC_API_KEY! }),
-      // ...
+      translator: anthropic({ apiKey: env.ANTHROPIC_API_KEY }),
     };
 ```
 

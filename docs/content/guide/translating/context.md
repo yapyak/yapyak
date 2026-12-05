@@ -6,12 +6,14 @@ order: 7
 `context` controls how much call-site code yapyak sends with each translation request. The model uses it to tell apart short messages that have more than one meaning.
 
 ```ts [yapyak.config.ts]
-import { defineConfig } from 'yapyak/config';
+import { defineConfig, readEnv } from 'yapyak/config';
 import { anthropic } from '@yapyak/anthropic';
+
+const env = readEnv(import.meta.url);
 
 export default defineConfig({
   translator: anthropic({
-    apiKey: process.env.ANTHROPIC_API_KEY,
+    apiKey: env.ANTHROPIC_API_KEY,
     context: 'minimal'
   })
 });
