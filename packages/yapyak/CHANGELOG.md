@@ -1,5 +1,23 @@
 # yapyak
 
+## 0.0.19
+
+### Patch Changes
+
+- [#43](https://github.com/yapyak/yapyak/pull/43) [`8023024`](https://github.com/yapyak/yapyak/commit/80230246f113266b7a8c1df0b123979106f0c3cf) Thanks [@spencemc](https://github.com/spencemc)! - Add `adoptDocumentLocale` config option so SSR apps can adopt the server-rendered `<html lang>` during browser initialization (after persistence and before `detectUserLocale`) to prevent hydration mismatches without affecting static SPAs.
+
+- [#44](https://github.com/yapyak/yapyak/pull/44) [`08df832`](https://github.com/yapyak/yapyak/commit/08df832c2bb65b13c33f9f90d2cba4fd96c76d46) Thanks [@spencemc](https://github.com/spencemc)! - Type `DEFAULT_EXCLUDE` and `DEFAULT_INCLUDE` as `string[]` instead of `FilterPattern` so spreading them (`[...DEFAULT_EXCLUDE, 'legacy']`) typechecks without an `Array.isArray` guard.
+
+- [`2064ea8`](https://github.com/yapyak/yapyak/commit/2064ea8071c4d3843ad0e0b6af139a89b40df8a6) Thanks [@qwuide](https://github.com/qwuide)! - Read `.env` in `yapyak.config.ts` through `readEnv`. yapyak loaded `.env.local` and `.env` into `process.env` before it ran the config, and the values stayed there: every process yapyak started inherited them, so an `ANTHROPIC_API_KEY` kept for `anthropic()` moved each `claudeCode()` run onto API billing. `readEnv(import.meta.url)`, a new export of `yapyak/config`, returns the environment variables joined with `.env.local` and `.env` next to the config, and `process.env` holds only what the shell or CI set. See `BREAKING.md` for the upgrade steps.
+
+- [#45](https://github.com/yapyak/yapyak/pull/45) [`b2fcd63`](https://github.com/yapyak/yapyak/commit/b2fcd636300845dd0a7edd680569275931ec0a66) Thanks [@spencemc](https://github.com/spencemc)! - Halve and retry a translation chunk in `createTranslator` when the provider returns an array whose length does not match the requested item count, so merged or dropped items recover automatically instead of failing the whole chunk.
+
+- [#46](https://github.com/yapyak/yapyak/pull/46) [`046c0c7`](https://github.com/yapyak/yapyak/commit/046c0c72e15953428ec1442e06682ece1b872bbc) Thanks [@spencemc](https://github.com/spencemc)! - Write throttled progress updates (every 15 seconds) in non-TTY / CI mode instead of dropping `spinner.update()` calls, so long-running CLI translation commands report progress in CI logs.
+
+- [`7bd7677`](https://github.com/yapyak/yapyak/commit/7bd76776564fa6af1159649ccb001790e803de4a) Thanks [@qwuide](https://github.com/qwuide)! - Require Node.js 22.23.4 or later. The October 2026 Node.js security releases shipped in 22.23.4 and 24.22.1, and Astro 7.4.2 declares `"node": ">=22.23.4"`, so `@yapyak/astro` already needs that version to build. Every package now declares the same `engines` range. See `BREAKING.md` for the upgrade steps.
+
+- [`376aa0b`](https://github.com/yapyak/yapyak/commit/376aa0b493b82f78b3a48cebdd2fe62dc953c016) Thanks [@qwuide](https://github.com/qwuide)! - End a translate batch at the first `TranslatorAuthError`. Rejected credentials fail every chunk the same way, and the batch still sent each one. It now sends no chunk after the error and reports every remaining chunk with it through `onChunkError`.
+
 ## 0.0.18
 
 No changes in this release.
