@@ -5,6 +5,7 @@ import { resetLocale } from '../internal';
 import { withResponse } from './response';
 
 vi.mock('yapyak/runtime', () => ({
+  ADOPT_DOCUMENT_LOCALE: false,
   DEFAULT_LOCALE: 'en',
   DETECT_USER_LOCALE: true,
   LOCALES: [

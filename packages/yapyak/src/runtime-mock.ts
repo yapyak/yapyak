@@ -2,6 +2,7 @@ import type { Locale } from './locale';
 import type { NormalizedPersistenceConfig } from './persistence';
 
 export type RuntimeMock = {
+  adoptDocumentLocale: boolean;
   defaultLocale: Locale;
   detectUserLocale: boolean;
   locales: Locale[];
@@ -11,6 +12,7 @@ export type RuntimeMock = {
 
 export function buildRuntimeMock(runtime: Partial<RuntimeMock> = {}): {
   // biome-ignore-start lint/style/useNamingConvention: yap yap yap
+  ADOPT_DOCUMENT_LOCALE: boolean;
   DEFAULT_LOCALE: Locale;
   DETECT_USER_LOCALE: boolean;
   LOCALES: Locale[];
@@ -19,6 +21,7 @@ export function buildRuntimeMock(runtime: Partial<RuntimeMock> = {}): {
   // biome-ignore-end lint/style/useNamingConvention: yap yap yap
 } {
   const {
+    adoptDocumentLocale = false,
     defaultLocale = 'en',
     detectUserLocale = false,
     locales = [
@@ -31,6 +34,7 @@ export function buildRuntimeMock(runtime: Partial<RuntimeMock> = {}): {
     syncHtmlAttributes = false,
   } = runtime;
   return {
+    ADOPT_DOCUMENT_LOCALE: adoptDocumentLocale,
     DEFAULT_LOCALE: defaultLocale,
     DETECT_USER_LOCALE: detectUserLocale,
     LOCALES: locales.includes(defaultLocale)

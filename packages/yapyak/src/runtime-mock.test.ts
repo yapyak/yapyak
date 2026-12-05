@@ -4,6 +4,10 @@ import { buildRuntimeMock } from './runtime-mock';
 
 describe('buildRuntimeMock', () => {
   describe('with defaults', () => {
+    it('returns `false` as `ADOPT_DOCUMENT_LOCALE`', () => {
+      expect(buildRuntimeMock().ADOPT_DOCUMENT_LOCALE).toBe(false);
+    });
+
     it('returns `en` as `DEFAULT_LOCALE`', () => {
       expect(buildRuntimeMock().DEFAULT_LOCALE).toBe('en');
     });
@@ -31,6 +35,14 @@ describe('buildRuntimeMock', () => {
   });
 
   describe('with overrides', () => {
+    it('returns the configured `adoptDocumentLocale`', () => {
+      expect(
+        buildRuntimeMock({
+          adoptDocumentLocale: true,
+        }).ADOPT_DOCUMENT_LOCALE,
+      ).toBe(true);
+    });
+
     it('returns the configured `defaultLocale`', () => {
       expect(
         buildRuntimeMock({

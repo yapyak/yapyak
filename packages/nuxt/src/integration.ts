@@ -118,6 +118,7 @@ const module: NuxtModule<ModuleOptions> = defineNuxtModule<ModuleOptions>({
           },
         );
         return defineRuntime({
+          adoptDocumentLocale: config.adoptDocumentLocale,
           defaultLocale,
           detectUserLocale: config.detectUserLocale,
           locales,

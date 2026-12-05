@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('yapyak/runtime', () => ({
+  ADOPT_DOCUMENT_LOCALE: false,
   DEFAULT_LOCALE: 'en',
   DETECT_USER_LOCALE: false,
   LOCALES: [

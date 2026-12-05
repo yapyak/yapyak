@@ -11,6 +11,7 @@ vi.mock('nitropack/runtime', () => ({
 }));
 
 vi.mock('yapyak/runtime', () => ({
+  ADOPT_DOCUMENT_LOCALE: false,
   DEFAULT_LOCALE: 'en',
   DETECT_USER_LOCALE: false,
   LOCALES: [

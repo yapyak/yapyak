@@ -17,6 +17,15 @@ export type FilterPattern = string | RegExp | (string | RegExp)[];
 /** Configuration for yapyak. */
 export type YapyakConfig = {
   /**
+   * Whether to adopt the locale rendered on `<html lang>` during browser initialization.
+   *
+   * @remarks
+   * Checked after persistence and before `detectUserLocale`. Useful in SSR apps where the server resolves the locale (from `Accept-Language` or middleware) and renders `<html lang>`, keeping hydration consistent without affecting static SPAs whose `index.html` hardcodes `<html lang="en">`.
+   *
+   * @defaultValue `false`
+   */
+  adoptDocumentLocale?: boolean;
+  /**
    * The auto-translate threshold for untranslated strings during dev.
    *
    * @remarks

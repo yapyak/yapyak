@@ -1,6 +1,7 @@
 import type { Locale } from './type';
 
 import {
+  ADOPT_DOCUMENT_LOCALE,
   DEFAULT_LOCALE,
   DETECT_USER_LOCALE,
   LOCALES,
@@ -65,6 +66,15 @@ function getInitialLocale(): Locale {
     const match = findCanonicalLocale(persisted, LOCALES);
     if (match !== undefined) {
       return match;
+    }
+  }
+  if (ADOPT_DOCUMENT_LOCALE && typeof document !== 'undefined') {
+    const rendered = findCanonicalLocale(
+      document.documentElement.lang,
+      LOCALES,
+    );
+    if (rendered !== undefined) {
+      return rendered;
     }
   }
   if (DETECT_USER_LOCALE && typeof window !== 'undefined') {
