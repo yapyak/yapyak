@@ -30,12 +30,39 @@ export function createShowStatsCommand(): () => Promise<void> {
       messages: resolveProjectMessages(project).messages,
     });
     const items: StatItem[] = [];
+    const errorGroupsByLocaleMessage = new Map<
+      string,
+      {
+        count: number;
+        error: TranslationProgress['errors'][number];
+      }
+    >();
     for (const error of readProjectProgress(project)?.errors ?? []) {
-      items.push({
-        description: error.message,
-        error,
-        label: `$(warning) ${error.locale} · ${error.source}`,
-      });
+      const key = `${error.locale}\0${error.message}`;
+      const errorGroup = errorGroupsByLocaleMessage.get(key);
+      if (errorGroup === undefined) {
+        errorGroupsByLocaleMessage.set(key, {
+          count: 1,
+          error,
+        });
+      } else {
+        errorGroup.count += 1;
+      }
+    }
+    for (const { count, error } of errorGroupsByLocaleMessage.values()) {
+      if (count === 1) {
+        items.push({
+          description: error.message,
+          error,
+          label: `$(warning) ${error.locale} · ${error.source}`,
+        });
+      } else {
+        items.push({
+          description: error.message,
+          label: `$(warning) ${error.locale} · ${count} source strings`,
+          locale: error.locale,
+        });
+      }
     }
     if (items.length > 0) {
       items.push({
