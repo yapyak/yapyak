@@ -42,7 +42,7 @@ export async function translate(
       `  ${color.dim('Add a translator to')} ${color.bold('yapyak.config.ts')}${color.dim(':')}\n\n`,
     );
     process.stderr.write(
-      `    ${color.cyan("import { readEnv } from 'yapyak/config';")}\n`,
+      `    ${color.cyan("import { defineConfig, readEnv } from 'yapyak/config';")}\n`,
     );
     process.stderr.write(
       `    ${color.cyan("import { anthropic } from '@yapyak/anthropic';")}\n\n`,
@@ -50,11 +50,13 @@ export async function translate(
     process.stderr.write(
       `    ${color.cyan('const env = readEnv(import.meta.url);')}\n\n`,
     );
-    process.stderr.write(`    ${color.cyan('export default {')}\n`);
+    process.stderr.write(
+      `    ${color.cyan('export default defineConfig({')}\n`,
+    );
     process.stderr.write(
       `    ${color.cyan('  translator: anthropic({ apiKey: env.ANTHROPIC_API_KEY }),')}\n`,
     );
-    process.stderr.write(`    ${color.cyan('};')}\n\n`);
+    process.stderr.write(`    ${color.cyan('});')}\n\n`);
     return 1;
   }
 
