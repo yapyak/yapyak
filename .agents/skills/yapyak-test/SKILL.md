@@ -430,6 +430,13 @@ If a test does not exercise one of these edge cases, use the regular pool string
 
 Slarv basenames (`foo`, `bar`, `new`, `app`, `page`) are forbidden.
 
+**Environment variables:**
+
+```
+YAPYAK_TEST_LOAD
+YAPYAK_TEST_LOCAL
+```
+
 ### Extending the lists
 
 Yap List and Yak Pool are closed. Adding a verb or fixture entry requires editing this file in the same commit as the first test that uses it.

@@ -8,6 +8,36 @@ An entry lands in the same change that introduces the break, under the version t
 
 ## 0.0.19
 
+### `yapyak.config.ts` reads `.env` through `readEnv`
+
+yapyak loaded `.env.local` and `.env` into `process.env` before it ran the config, and the values stayed there. Every process yapyak started inherited them, so an `ANTHROPIC_API_KEY` kept for `anthropic()` moved each `claudeCode()` run onto API billing. The config now reads the files through `readEnv`, and `process.env` holds only what the shell or CI set.
+
+**Before**
+
+```ts
+import { defineConfig } from 'yapyak/config';
+import { anthropic } from '@yapyak/anthropic';
+
+export default defineConfig({
+  translator: anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
+});
+```
+
+**After**
+
+```ts
+import { defineConfig, readEnv } from 'yapyak/config';
+import { anthropic } from '@yapyak/anthropic';
+
+const env = readEnv(import.meta.url);
+
+export default defineConfig({
+  translator: anthropic({ apiKey: env.ANTHROPIC_API_KEY })
+});
+```
+
+Import `readEnv` from `yapyak/config` and read every value that exists only in `.env` or `.env.local` through `env`.
+
 ### Every package requires Node.js 22.23.4
 
 The October 2026 Node.js security releases shipped in 22.23.4 and 24.22.1, and Astro 7.4.2 declares `"node": ">=22.23.4"`, so `@yapyak/astro` already needs that version to build. Every package now declares the same `engines` range.

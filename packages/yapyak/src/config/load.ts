@@ -7,18 +7,12 @@ import { normalizeYapyakConfig } from './normalize';
 import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
-import { loadEnvFile } from 'node:process';
 
 const CONFIG_FILES = [
   'yapyak.config.ts',
   'yapyak.config.mts',
   'yapyak.config.mjs',
   'yapyak.config.js',
-];
-
-const ENV_FILES = [
-  '.env.local',
-  '.env',
 ];
 
 export type LoadYapyakConfigResult = {
@@ -29,20 +23,6 @@ export type LoadYapyakConfigResult = {
 export async function loadYapyakConfig(
   cwd: string = process.cwd(),
 ): Promise<LoadYapyakConfigResult> {
-  for (const name of ENV_FILES) {
-    const path = resolve(cwd, name);
-    if (!existsSync(path)) {
-      continue;
-    }
-    try {
-      loadEnvFile(path);
-    } catch (cause) {
-      const detail = cause instanceof Error ? cause.message : String(cause);
-      throw new Error(`Failed to load env file ${path}: ${detail}`, {
-        cause,
-      });
-    }
-  }
   for (const name of CONFIG_FILES) {
     const path = resolve(cwd, name);
     if (!existsSync(path)) {
