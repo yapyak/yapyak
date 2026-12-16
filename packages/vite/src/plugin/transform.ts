@@ -1,11 +1,13 @@
-import type { Plugin } from 'vite';
+import type { Plugin, Rolldown } from 'vite';
 import type {
   ExtractFileResult,
   LocaleData,
   TransformFileResult,
 } from 'yapyak/compiler/internal';
+import type { FilterPattern } from 'yapyak/config';
 import type { State } from './state';
 
+import { normalizePath } from 'vite';
 import {
   findTranslation,
   getDocsUrl,
@@ -18,6 +20,7 @@ import { formatDiagnostic, renderErrorDiagnostics } from './error-diagnostic';
 import { resolveExtraction } from './extraction';
 import { toFileId } from './file-id';
 import { isLocaleFile } from './locale-file';
+import { escapeRegExp } from './reg-exp';
 import { getNormalized, getResolver } from './state';
 import { join } from 'node:path';
 
@@ -26,13 +29,16 @@ export function createTransformPlugin(state: State): Plugin {
     enforce: 'pre',
     name: 'yapyak:transform',
     transform: {
-      handler(
-        code: string,
-        id: string,
-      ): {
-        code: string;
-        map: TransformFileResult['map'] | null;
-      } | null {
+      get filter(): Rolldown.HookFilter | undefined {
+        if (state.normalized === undefined) {
+          return undefined;
+        }
+        return toTransformHookFilter(
+          state.projectRoot,
+          state.normalized.include,
+        );
+      },
+      handler(code: string, id: string): TransformHookResult {
         if (id.startsWith('\0')) {
           return null;
         }
@@ -44,87 +50,23 @@ export function createTransformPlugin(state: State): Plugin {
         if (!isCandidateId(filePath, state.filter, state.projectRoot)) {
           return null;
         }
-        const fileId = toFileId(state.projectRoot, filePath);
-        const { locales } = getResolver(state).getEmittedLocales();
-        const extracted = resolveExtraction(state, fileId, code);
-        const errorDiagnostics = renderErrorDiagnostics(
-          state.logger,
-          extracted,
-        );
-        const firstError = errorDiagnostics[0];
-        if (firstError !== undefined) {
-          for (let index = 1; index < errorDiagnostics.length; index += 1) {
-            const subsequent = errorDiagnostics[index];
-            if (subsequent !== undefined) {
-              state.logger.error(formatDiagnostic(subsequent));
-            }
+        if (state.command === 'serve') {
+          return transformCandidate(this, state, code, filePath);
+        }
+        const cached = state.transformCache.get(id);
+        if (cached?.source === code) {
+          if (cached.result === null) {
+            return null;
           }
-          this.error({
-            code: firstError.code,
-            id: firstError.fileId,
-            loc: {
-              column: firstError.range.start.column,
-              file: firstError.fileId,
-              line: firstError.range.start.line,
-            },
-            message: `${firstError.message}\nSee ${getDocsUrl(firstError.code)}`,
-          });
+          addLocaleWatchFiles(this, state);
+          return cached.result;
         }
-        if (
-          extracted.callSites.length === 0 &&
-          resolveProcessor(fileId, code, getNormalized(state).processors)
-            .runtime?.componentHook === undefined
-        ) {
-          return null;
-        }
-        const translations = buildTranslations({
-          extracted,
-          fileId,
-          localeData: getResolver(state).getLocaleData(),
-          locales,
-        });
-        let localeFilePaths: Record<string, string> | undefined;
-        if (
-          state.command === 'serve' &&
-          this.environment.config.consumer === 'server'
-        ) {
-          const localesDir = join(
-            state.projectRoot,
-            getNormalized(state).localesDir,
-          );
-          localeFilePaths = {};
-          for (const locale of locales) {
-            localeFilePaths[locale] = join(localesDir, `${locale}.json`);
-          }
-        }
-        const result = transformFile({
-          dev: state.command === 'serve',
-          extracted,
-          fileId,
-          localeFilePaths,
-          locales,
-          processors: getNormalized(state).processors,
+        const result = transformCandidate(this, state, code, filePath);
+        state.transformCache.set(id, {
+          result,
           source: code,
-          sourceLocale: getResolver(state).getProjectLocales().sourceLocale,
-          sourcePath: filePath,
-          translations,
         });
-        if (result.code === code) {
-          return null;
-        }
-        if (state.command === 'build') {
-          const localesDir = join(
-            state.projectRoot,
-            getNormalized(state).localesDir,
-          );
-          for (const locale of getResolver(state).getProjectLocales().locales) {
-            this.addWatchFile(join(localesDir, `${locale}.json`));
-          }
-        }
-        return {
-          code: result.code,
-          map: result.map,
-        };
+        return result;
       },
       order: 'pre',
     },
@@ -140,6 +82,7 @@ export function createTransformPlugin(state: State): Plugin {
       if (!isLocaleFile(state, id)) {
         return;
       }
+      state.transformCache.clear();
       if (change.event === 'update') {
         getResolver(state).invalidateData();
         return;
@@ -147,6 +90,129 @@ export function createTransformPlugin(state: State): Plugin {
       getResolver(state).invalidateStructure();
     },
   };
+}
+
+type TransformHookResult = {
+  code: string;
+  map: TransformFileResult['map'] | null;
+} | null;
+
+function toTransformHookFilter(
+  projectRoot: string,
+  include: FilterPattern,
+): Rolldown.HookFilter {
+  const exclude = [
+    /^\0/,
+    VITE_NON_CODE_QUERY_RX,
+  ];
+  const patterns = Array.isArray(include)
+    ? include
+    : [
+        include,
+      ];
+  const canLeaveProjectRoot = patterns.some(
+    (pattern) => pattern instanceof RegExp || pattern.includes('..'),
+  );
+  if (canLeaveProjectRoot) {
+    return {
+      id: {
+        exclude,
+      },
+    };
+  }
+  return {
+    id: {
+      exclude,
+      include: new RegExp(`^${escapeRegExp(normalizePath(projectRoot))}/`),
+    },
+  };
+}
+
+function transformCandidate(
+  context: Rolldown.TransformPluginContext,
+  state: State,
+  code: string,
+  filePath: string,
+): TransformHookResult {
+  const fileId = toFileId(state.projectRoot, filePath);
+  const { locales } = getResolver(state).getEmittedLocales();
+  const extracted = resolveExtraction(state, fileId, code);
+  const errorDiagnostics = renderErrorDiagnostics(state.logger, extracted);
+  const firstError = errorDiagnostics[0];
+  if (firstError !== undefined) {
+    for (let index = 1; index < errorDiagnostics.length; index += 1) {
+      const subsequent = errorDiagnostics[index];
+      if (subsequent !== undefined) {
+        state.logger.error(formatDiagnostic(subsequent));
+      }
+    }
+    context.error({
+      code: firstError.code,
+      id: firstError.fileId,
+      loc: {
+        column: firstError.range.start.column,
+        file: firstError.fileId,
+        line: firstError.range.start.line,
+      },
+      message: `${firstError.message}\nSee ${getDocsUrl(firstError.code)}`,
+    });
+  }
+  if (
+    extracted.callSites.length === 0 &&
+    resolveProcessor(fileId, code, getNormalized(state).processors).runtime
+      ?.componentHook === undefined
+  ) {
+    return null;
+  }
+  const translations = buildTranslations({
+    extracted,
+    fileId,
+    localeData: getResolver(state).getLocaleData(),
+    locales,
+  });
+  let localeFilePaths: Record<string, string> | undefined;
+  if (
+    state.command === 'serve' &&
+    context.environment.config.consumer === 'server'
+  ) {
+    const localesDir = join(state.projectRoot, getNormalized(state).localesDir);
+    localeFilePaths = {};
+    for (const locale of locales) {
+      localeFilePaths[locale] = join(localesDir, `${locale}.json`);
+    }
+  }
+  const result = transformFile({
+    dev: state.command === 'serve',
+    extracted,
+    fileId,
+    localeFilePaths,
+    locales,
+    processors: getNormalized(state).processors,
+    source: code,
+    sourceLocale: getResolver(state).getProjectLocales().sourceLocale,
+    sourcePath: filePath,
+    translations,
+  });
+  if (result.code === code) {
+    return null;
+  }
+  if (state.command === 'build') {
+    addLocaleWatchFiles(context, state);
+  }
+  return {
+    code: result.code,
+    map: result.map,
+  };
+}
+
+function addLocaleWatchFiles(
+  context: Rolldown.TransformPluginContext,
+  state: State,
+): void {
+  const localesDir = join(state.projectRoot, getNormalized(state).localesDir);
+  for (const locale of getResolver(state).getProjectLocales().locales) {
+    context.addWatchFile(join(localesDir, `${locale}.json`));
+  }
 }
 
 const VITE_NON_CODE_QUERY_RX =

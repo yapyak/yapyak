@@ -1982,12 +1982,20 @@ async function invokeConfig(
 
 function invokeResolveId(plugin: YapyakPlugin, id: string): string | null {
   const hook = findHook(plugin, 'resolveId');
-  return (hook as (id: string) => string | null).call(plugin, id);
+  return (
+    hook as {
+      handler: (id: string) => string | null;
+    }
+  ).handler.call(plugin, id);
 }
 
 function invokeLoad(plugin: YapyakPlugin, id: string): string | null {
   const hook = findHook(plugin, 'load');
-  return (hook as (id: string) => string | null).call(plugin, id);
+  return (
+    hook as {
+      handler: (id: string) => string | null;
+    }
+  ).handler.call(plugin, id);
 }
 
 async function invokeTransformRaw(

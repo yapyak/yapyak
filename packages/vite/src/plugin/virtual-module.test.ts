@@ -39,14 +39,30 @@ function buildResolver(): LocaleResolver {
   };
 }
 
+type VirtualModuleHook = {
+  filter: {
+    id: RegExp;
+  };
+  handler: (id: string) => string | null;
+};
+
 describe('createVirtualModulePlugin', () => {
   describe('load', () => {
+    it('holds a filter that matches only the resolved virtual id', () => {
+      const plugin = createVirtualModulePlugin(createState());
+      const { id } = (plugin.load as VirtualModuleHook).filter;
+
+      expect(id.test(RUNTIME_RESOLVED)).toBe(true);
+      expect(id.test(`${RUNTIME_RESOLVED}x`)).toBe(false);
+      expect(id.test(RUNTIME_ID)).toBe(false);
+    });
+
     it('returns the defined runtime source for the resolved virtual id', () => {
       const state = createState();
       state.normalized = normalizeYapyakConfig({});
       state.resolver = buildResolver();
       const plugin = createVirtualModulePlugin(state);
-      const result = (plugin.load as (id: string) => string | null)(
+      const result = (plugin.load as VirtualModuleHook).handler(
         RUNTIME_RESOLVED,
       );
       expect(result).toBeTypeOf('string');
@@ -58,7 +74,7 @@ describe('createVirtualModulePlugin', () => {
       state.normalized = normalizeYapyakConfig({});
       state.resolver = buildResolver();
       const plugin = createVirtualModulePlugin(state);
-      const result = (plugin.load as (id: string) => string | null)(
+      const result = (plugin.load as VirtualModuleHook).handler(
         'some-other-id',
       );
       expect(result).toBeNull();
@@ -66,12 +82,21 @@ describe('createVirtualModulePlugin', () => {
   });
 
   describe('resolveId', () => {
+    it('holds a filter that matches only the runtime id', () => {
+      const plugin = createVirtualModulePlugin(createState());
+      const { id } = (plugin.resolveId as VirtualModuleHook).filter;
+
+      expect(id.test(RUNTIME_ID)).toBe(true);
+      expect(id.test(`${RUNTIME_ID}/x`)).toBe(false);
+      expect(id.test(RUNTIME_RESOLVED)).toBe(false);
+    });
+
     it('resolves the runtime id to the resolved virtual id', () => {
       const state = createState();
       state.normalized = normalizeYapyakConfig({});
       state.resolver = buildResolver();
       const plugin = createVirtualModulePlugin(state);
-      const result = (plugin.resolveId as (id: string) => string | null)(
+      const result = (plugin.resolveId as VirtualModuleHook).handler(
         RUNTIME_ID,
       );
       expect(result).toBe(RUNTIME_RESOLVED);
@@ -82,7 +107,7 @@ describe('createVirtualModulePlugin', () => {
       state.normalized = normalizeYapyakConfig({});
       state.resolver = buildResolver();
       const plugin = createVirtualModulePlugin(state);
-      const result = (plugin.resolveId as (id: string) => string | null)(
+      const result = (plugin.resolveId as VirtualModuleHook).handler(
         'some-other-id',
       );
       expect(result).toBeNull();

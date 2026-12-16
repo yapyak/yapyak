@@ -1,5 +1,9 @@
 import type { Logger } from 'vite';
-import type { Diagnostic, ExtractedMessage } from 'yapyak/compiler/internal';
+import type {
+  Diagnostic,
+  ExtractedMessage,
+  TransformFileResult,
+} from 'yapyak/compiler/internal';
 import type { NormalizedYapyakConfig } from 'yapyak/config/internal';
 import type { LocaleResolver } from '../locale-resolver';
 
@@ -27,6 +31,16 @@ export type State = {
   resolver?: LocaleResolver;
   rootOverride?: string;
   teardownCallbacks: (() => void)[];
+  transformCache: Map<
+    string,
+    {
+      result: {
+        code: string;
+        map: TransformFileResult['map'] | null;
+      } | null;
+      source: string;
+    }
+  >;
   yapyakDir: string;
 };
 
@@ -51,6 +65,7 @@ export function createState(options: CreateStateOptions = {}): State {
       rootOverride: resolve(options.root),
     }),
     teardownCallbacks: [],
+    transformCache: new Map(),
     yapyakDir: '',
   };
 }
