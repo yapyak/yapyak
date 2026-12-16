@@ -54,6 +54,14 @@ type TransformFnResult = {
 type TransformFn = (code: string, id: string) => TransformFnResult;
 
 type TransformObjectHook = {
+  filter:
+    | {
+        id: {
+          exclude: RegExp[];
+          include?: RegExp;
+        };
+      }
+    | undefined;
   handler: TransformFn;
   order: 'pre';
 };
@@ -116,6 +124,65 @@ describe('createTransformPlugin', () => {
 
       expect(plugin.enforce).toBe('pre');
       expect((plugin.transform as TransformObjectHook).order).toBe('pre');
+    });
+
+    it('holds no filter before the config resolves', () => {
+      const plugin = createTransformPlugin(createState());
+
+      expect((plugin.transform as TransformObjectHook).filter).toBeUndefined();
+    });
+
+    it('holds a filter that keeps every id inside the project root', () => {
+      const plugin = createTransformPlugin(buildState('/project'));
+      const include = (plugin.transform as TransformObjectHook).filter?.id
+        .include;
+
+      expect(include?.test('/project/src/a.tsx')).toBe(true);
+      expect(include?.test('/src/a.tsx')).toBe(false);
+      expect(include?.test('/projects/src/a.tsx')).toBe(false);
+    });
+
+    it('holds a filter that skips every virtual and non-code id', () => {
+      const plugin = createTransformPlugin(buildState('/project'));
+      const exclude =
+        (plugin.transform as TransformObjectHook).filter?.id.exclude ?? [];
+
+      expect(
+        exclude.some((pattern) => pattern.test('\0virtual:something')),
+      ).toBe(true);
+      expect(
+        exclude.some((pattern) => pattern.test('/project/src/a.tsx?raw')),
+      ).toBe(true);
+      expect(
+        exclude.some((pattern) => pattern.test('/project/src/a.tsx')),
+      ).toBe(false);
+    });
+
+    it('holds no project root restriction when an include pattern is a `RegExp`', () => {
+      const state = buildState('/project');
+      state.normalized = normalizeYapyakConfig({
+        include: /\.tsx$/,
+      });
+      const plugin = createTransformPlugin(state);
+
+      expect(
+        (plugin.transform as TransformObjectHook).filter?.id.include,
+      ).toBeUndefined();
+    });
+
+    it('holds no project root restriction when an include pattern leaves the project root', () => {
+      const state = buildState('/project');
+      state.normalized = normalizeYapyakConfig({
+        include: [
+          'src',
+          '../src',
+        ],
+      });
+      const plugin = createTransformPlugin(state);
+
+      expect(
+        (plugin.transform as TransformObjectHook).filter?.id.include,
+      ).toBeUndefined();
     });
 
     it('returns `null` for a virtual module id', () => {
@@ -344,6 +411,97 @@ describe('createTransformPlugin', () => {
       );
     });
 
+    it('returns the cached result for the same id and source when building', () => {
+      const state = buildState('/project');
+      state.command = 'build';
+      const plugin = createTransformPlugin(state);
+      const transform = (plugin.transform as TransformObjectHook).handler;
+      const addWatchFile = vi.fn();
+      const code = `import { t } from 'yapyak';\nt('Hello');\n`;
+
+      const client = transform.call(
+        buildContext('client', addWatchFile),
+        code,
+        '/project/src/a.tsx',
+      );
+      const server = transform.call(
+        buildContext('server', addWatchFile),
+        code,
+        '/project/src/a.tsx',
+      );
+
+      expect(client).not.toBeNull();
+      expect(server).toBe(client);
+      expect(addWatchFile).toHaveBeenCalledTimes(4);
+    });
+
+    it('returns the cached `null` for the same id and source when building', () => {
+      const state = buildState('/project');
+      state.command = 'build';
+      const plugin = createTransformPlugin(state);
+      const transform = (plugin.transform as TransformObjectHook).handler;
+      const addWatchFile = vi.fn();
+      const code = `export const a = 'Hello';\n`;
+
+      transform.call(
+        buildContext('client', addWatchFile),
+        code,
+        '/project/src/a.tsx',
+      );
+      const result = transform.call(
+        buildContext('server', addWatchFile),
+        code,
+        '/project/src/a.tsx',
+      );
+
+      expect(result).toBeNull();
+      expect(state.transformCache.get('/project/src/a.tsx')?.result).toBeNull();
+      expect(addWatchFile).not.toHaveBeenCalled();
+    });
+
+    it('transforms again when the source changes while building', () => {
+      const state = buildState('/project');
+      state.command = 'build';
+      const plugin = createTransformPlugin(state);
+      const transform = (plugin.transform as TransformObjectHook).handler;
+
+      const first = transform.call(
+        buildContext('client', vi.fn()),
+        `import { t } from 'yapyak';\nt('Hello');\n`,
+        '/project/src/a.tsx',
+      );
+      const second = transform.call(
+        buildContext('client', vi.fn()),
+        `import { t } from 'yapyak';\nt('World');\n`,
+        '/project/src/a.tsx',
+      );
+
+      expect(second?.code).toContain('World');
+      expect(second).not.toBe(first);
+    });
+
+    it('transforms every call when serving', () => {
+      const state = buildState('/project');
+      const plugin = createTransformPlugin(state);
+      const transform = (plugin.transform as TransformObjectHook).handler;
+      const code = `import { t } from 'yapyak';\nt('Hello');\n`;
+
+      const first = transform.call(
+        buildContext('client'),
+        code,
+        '/project/src/a.tsx',
+      );
+      const second = transform.call(
+        buildContext('client'),
+        code,
+        '/project/src/a.tsx',
+      );
+
+      expect(second).toEqual(first);
+      expect(second).not.toBe(first);
+      expect(state.transformCache.size).toBe(0);
+    });
+
     it('registers no watch file when serving', () => {
       const state = buildState('/project');
       const plugin = createTransformPlugin(state);
@@ -404,6 +562,25 @@ describe('createTransformPlugin', () => {
   });
 
   describe('watchChange', () => {
+    it('clears the transform cache when a locale file changes', () => {
+      const state = buildState('/project');
+      state.command = 'build';
+      const plugin = createTransformPlugin(state);
+      const transform = (plugin.transform as TransformObjectHook).handler;
+      const watchChange = plugin.watchChange as WatchChangeFn;
+      transform.call(
+        buildContext('client', vi.fn()),
+        `import { t } from 'yapyak';\nt('Hello');\n`,
+        '/project/src/a.tsx',
+      );
+
+      watchChange('/project/locales/sv.json', {
+        event: 'update',
+      });
+
+      expect(state.transformCache.size).toBe(0);
+    });
+
     it('clears the locale data when a locale file changes', () => {
       const state = buildState('/project');
       state.command = 'build';
