@@ -24,6 +24,15 @@ type ResolveIdFn = (
   importer: string | undefined,
 ) => Promise<string | null>;
 
+type ResolveIdHook = {
+  filter:
+    | {
+        id: RegExp[];
+      }
+    | undefined;
+  handler: ResolveIdFn;
+};
+
 function buildState(filter: (fileId: string) => boolean = () => true) {
   const state = createState({
     root: '/project',
@@ -66,11 +75,38 @@ describe('createCompilerRuntimePlugin', () => {
     expect(createCompilerRuntimePlugin(buildState()).enforce).toBe('pre');
   });
 
+  it('holds a filter that matches every compiler-runtime specifier exactly', () => {
+    const plugin = createCompilerRuntimePlugin(buildState());
+    const patterns = (plugin.resolveId as ResolveIdHook).filter?.id ?? [];
+
+    expect(
+      patterns.some((pattern) => pattern.test('react/compiler-runtime')),
+    ).toBe(true);
+    expect(patterns.some((pattern) => pattern.test('react'))).toBe(false);
+    expect(
+      patterns.some((pattern) => pattern.test('react/compiler-runtime.js')),
+    ).toBe(false);
+  });
+
+  it('holds no filter when no processor declares a compiler runtime', () => {
+    const state = buildState();
+    state.normalized = normalizeYapyakConfig({});
+    const plugin = createCompilerRuntimePlugin(state);
+
+    expect((plugin.resolveId as ResolveIdHook).filter).toBeUndefined();
+  });
+
+  it('holds no filter before the config resolves', () => {
+    const plugin = createCompilerRuntimePlugin(createState());
+
+    expect((plugin.resolveId as ResolveIdHook).filter).toBeUndefined();
+  });
+
   it('resolves a compiler-runtime specifier to the processor module', async () => {
     const plugin = createCompilerRuntimePlugin(buildState());
     const resolve = buildResolve(COMPILER_RUNTIME_ID);
 
-    const result = await (plugin.resolveId as ResolveIdFn).call(
+    const result = await (plugin.resolveId as ResolveIdHook).handler.call(
       {
         resolve,
       },
@@ -92,7 +128,7 @@ describe('createCompilerRuntimePlugin', () => {
     const plugin = createCompilerRuntimePlugin(buildState());
     const resolve = buildResolve(COMPILER_RUNTIME_ID);
 
-    const result = await (plugin.resolveId as ResolveIdFn).call(
+    const result = await (plugin.resolveId as ResolveIdHook).handler.call(
       {
         resolve,
       },
@@ -108,7 +144,7 @@ describe('createCompilerRuntimePlugin', () => {
     const plugin = createCompilerRuntimePlugin(buildState());
     const resolve = buildResolve(COMPILER_RUNTIME_ID);
 
-    const result = await (plugin.resolveId as ResolveIdFn).call(
+    const result = await (plugin.resolveId as ResolveIdHook).handler.call(
       {
         resolve,
       },
@@ -126,7 +162,7 @@ describe('createCompilerRuntimePlugin', () => {
     );
     const resolve = buildResolve(COMPILER_RUNTIME_ID);
 
-    const result = await (plugin.resolveId as ResolveIdFn).call(
+    const result = await (plugin.resolveId as ResolveIdHook).handler.call(
       {
         resolve,
       },
@@ -141,7 +177,7 @@ describe('createCompilerRuntimePlugin', () => {
   it('returns `null` when the processor module imports the specifier itself', async () => {
     const plugin = createCompilerRuntimePlugin(buildState());
 
-    const result = await (plugin.resolveId as ResolveIdFn).call(
+    const result = await (plugin.resolveId as ResolveIdHook).handler.call(
       {
         resolve: buildResolve(COMPILER_RUNTIME_ID),
       },
@@ -155,7 +191,7 @@ describe('createCompilerRuntimePlugin', () => {
   it('returns `null` when the processor module does not resolve', async () => {
     const plugin = createCompilerRuntimePlugin(buildState());
 
-    const result = await (plugin.resolveId as ResolveIdFn).call(
+    const result = await (plugin.resolveId as ResolveIdHook).handler.call(
       {
         resolve: buildResolve(null),
       },
