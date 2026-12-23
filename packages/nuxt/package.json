@@ -1,6 +1,6 @@
 {
   "name": "@yapyak/nuxt",
-  "version": "0.0.19",
+  "version": "0.0.20",
   "description": "Nuxt module for yapyak.",
   "keywords": [
     "i18n",

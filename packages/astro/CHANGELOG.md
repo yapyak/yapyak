@@ -1,5 +1,13 @@
 # @yapyak/astro
 
+## 0.0.20
+
+### Patch Changes
+
+- Updated dependencies [[`9e07590`](https://github.com/yapyak/yapyak/commit/9e075909efdd4f51db257c76e8097b2b0b9e490c)]:
+  - @yapyak/vite@0.0.20
+  - yapyak@0.0.20
+
 ## 0.0.19
 
 ### Patch Changes

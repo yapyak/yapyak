@@ -1,6 +1,6 @@
 {
   "name": "@yapyak/tanstack-start",
-  "version": "0.0.19",
+  "version": "0.0.20",
   "description": "TanStack Start adapter for yapyak.",
   "keywords": [
     "adapter",
